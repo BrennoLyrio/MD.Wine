@@ -1,0 +1,10 @@
+Achado,Resultado
+Registros analisados (sem duplicatas),1359 de 1599
+Atributo mais associado à nota,alcohol (Spearman +0.488)
+2º e 3º mais associados,volatile acidity (-0.387); sulphates (+0.381)
+Atributos selecionados,"7: alcohol, volatile acidity, sulphates, citric acid, chlorides, total sulfur dioxide, density"
+Amostras com outlier (Z-Score | IQR),77 | 198
+Erro médio da nota esperada (vizinhos | média geral),0.517 | 0.694
+"Notas inesperadas (|divergência| >= 1,5)","61 (23 acima, 38 abaixo)"
+"Casos robustos (k = 5, 10 e 15)",38
+Notas inesperadas em vinhos SEM outlier,47 de 61

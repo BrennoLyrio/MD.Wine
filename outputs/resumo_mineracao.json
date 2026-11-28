@@ -1,0 +1,423 @@
+{
+  "dataset": "Red Wine Quality (Cortez et al., 2009) - amostras de vinho tinto, 11 medidas fisico-quimicas e nota sensorial (0-10, mediana de >=3 especialistas)",
+  "registros_originais": 1599,
+  "duplicatas_removidas": 240,
+  "registros_analisados": 1359,
+  "valores_ausentes": 0,
+  "distribuicao_notas": {
+    "3": 10,
+    "4": 53,
+    "5": 577,
+    "6": 535,
+    "7": 167,
+    "8": 17
+  },
+  "faixas": {
+    "baixa (3-4)": 63,
+    "media (5-6)": 1112,
+    "alta (7-8)": 184
+  },
+  "correlacao_spearman_com_nota": {
+    "alcohol": 0.488,
+    "volatile acidity": -0.387,
+    "sulphates": 0.381,
+    "citric acid": 0.219,
+    "chlorides": -0.204,
+    "total sulfur dioxide": -0.197,
+    "density": -0.184,
+    "fixed acidity": 0.112,
+    "free sulfur dioxide": -0.059,
+    "pH": -0.043,
+    "residual sugar": 0.026
+  },
+  "atributos_selecionados (|spearman|>=0.15)": [
+    "alcohol",
+    "volatile acidity",
+    "sulphates",
+    "citric acid",
+    "chlorides",
+    "total sulfur dioxide",
+    "density"
+  ],
+  "medianas_por_faixa": {
+    "baixa": {
+      "alcohol": 10.0,
+      "volatile acidity": 0.68,
+      "sulphates": 0.56,
+      "citric acid": 0.08,
+      "chlorides": 0.08,
+      "total sulfur dioxide": 26.0,
+      "density": 0.997
+    },
+    "media": {
+      "alcohol": 10.0,
+      "volatile acidity": 0.535,
+      "sulphates": 0.61,
+      "citric acid": 0.24,
+      "chlorides": 0.08,
+      "total sulfur dioxide": 41.0,
+      "density": 0.997
+    },
+    "alta": {
+      "alcohol": 11.6,
+      "volatile acidity": 0.37,
+      "sulphates": 0.74,
+      "citric acid": 0.4,
+      "chlorides": 0.071,
+      "total sulfur dioxide": 26.5,
+      "density": 0.996
+    }
+  },
+  "outliers": {
+    "amostras_com_outlier_zscore(|z|>3)": 77,
+    "amostras_com_outlier_iqr(1.5)": 198,
+    "decisao": "outliers mantidos e apenas marcados (medicoes plausiveis)"
+  },
+  "metodo_nota_esperada": "media das notas dos 10 vizinhos mais proximos (distancia euclidiana sobre atributos selecionados, log nos assimetricos + padronizacao z-score); inesperada se |nota real - esperada| >= 1.5",
+  "validacao": {
+    "MAE_vizinhos": 0.517,
+    "MAE_media_geral": 0.694
+  },
+  "avaliacoes_inesperadas": {
+    "total": 61,
+    "acima_do_esperado": 23,
+    "abaixo_do_esperado": 38,
+    "robustas_em_k_5_10_15": 38,
+    "por_nota_real": {
+      "3": 9,
+      "4": 20,
+      "5": 9,
+      "7": 14,
+      "8": 9
+    },
+    "pct_inesperadas_entre_outliers_iqr": 7.1,
+    "pct_inesperadas_entre_nao_outliers": 4.0
+  },
+  "medianas_grupos_inesperados": {
+    "faixa alta (todos)": {
+      "alcohol": 11.6,
+      "volatile acidity": 0.37,
+      "sulphates": 0.74,
+      "citric acid": 0.4,
+      "chlorides": 0.071,
+      "total sulfur dioxide": 26.5,
+      "density": 0.996,
+      "n": 184
+    },
+    "alta e ACIMA do esperado": {
+      "alcohol": 10.5,
+      "volatile acidity": 0.55,
+      "sulphates": 0.68,
+      "citric acid": 0.16,
+      "chlorides": 0.08,
+      "total sulfur dioxide": 21.0,
+      "density": 0.997,
+      "n": 23
+    },
+    "faixa média (todos)": {
+      "alcohol": 10.0,
+      "volatile acidity": 0.535,
+      "sulphates": 0.61,
+      "citric acid": 0.24,
+      "chlorides": 0.08,
+      "total sulfur dioxide": 41.0,
+      "density": 0.997,
+      "n": 1112
+    },
+    "baixa e ABAIXO do esperado": {
+      "alcohol": 10.1,
+      "volatile acidity": 0.61,
+      "sulphates": 0.57,
+      "citric acid": 0.2,
+      "chlorides": 0.082,
+      "total sulfur dioxide": 29.0,
+      "density": 0.997,
+      "n": 29
+    },
+    "faixa baixa (todos)": {
+      "alcohol": 10.0,
+      "volatile acidity": 0.68,
+      "sulphates": 0.56,
+      "citric acid": 0.08,
+      "chlorides": 0.08,
+      "total sulfur dioxide": 26.0,
+      "density": 0.997,
+      "n": 63
+    }
+  },
+  "exemplos_nota_acima_do_esperado": [
+    {
+      "amostra": 383,
+      "nota_real": 8,
+      "nota_esperada_vizinhos": 5.8,
+      "notas_dos_10_vizinhos": [
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7
+      ],
+      "outlier_fisico_quimico_iqr": false,
+      "atributos": {
+        "alcohol": 9.8,
+        "volatile acidity": 0.31,
+        "sulphates": 0.82,
+        "citric acid": 0.72,
+        "chlorides": 0.072,
+        "total sulfur dioxide": 29.0,
+        "density": 0.999
+      }
+    },
+    {
+      "amostra": 927,
+      "nota_real": 8,
+      "nota_esperada_vizinhos": 6.0,
+      "notas_dos_10_vizinhos": [
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7
+      ],
+      "outlier_fisico_quimico_iqr": false,
+      "atributos": {
+        "alcohol": 11.8,
+        "volatile acidity": 0.26,
+        "sulphates": 0.63,
+        "citric acid": 0.54,
+        "chlorides": 0.083,
+        "total sulfur dioxide": 74.0,
+        "density": 0.995
+      }
+    },
+    {
+      "amostra": 6,
+      "nota_real": 7,
+      "nota_esperada_vizinhos": 5.1,
+      "notas_dos_10_vizinhos": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        6
+      ],
+      "outlier_fisico_quimico_iqr": false,
+      "atributos": {
+        "alcohol": 10.0,
+        "volatile acidity": 0.65,
+        "sulphates": 0.47,
+        "citric acid": 0.0,
+        "chlorides": 0.065,
+        "total sulfur dioxide": 21.0,
+        "density": 0.995
+      }
+    },
+    {
+      "amostra": 434,
+      "nota_real": 8,
+      "nota_esperada_vizinhos": 6.1,
+      "notas_dos_10_vizinhos": [
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7
+      ],
+      "outlier_fisico_quimico_iqr": false,
+      "atributos": {
+        "alcohol": 11.0,
+        "volatile acidity": 0.35,
+        "sulphates": 0.65,
+        "citric acid": 0.53,
+        "chlorides": 0.07,
+        "total sulfur dioxide": 16.0,
+        "density": 0.997
+      }
+    },
+    {
+      "amostra": 554,
+      "nota_real": 7,
+      "nota_esperada_vizinhos": 5.1,
+      "notas_dos_10_vizinhos": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        6
+      ],
+      "outlier_fisico_quimico_iqr": true,
+      "atributos": {
+        "alcohol": 10.2,
+        "volatile acidity": 0.915,
+        "sulphates": 0.65,
+        "citric acid": 0.12,
+        "chlorides": 0.143,
+        "total sulfur dioxide": 23.0,
+        "density": 0.996
+      }
+    }
+  ],
+  "exemplos_nota_abaixo_do_esperado": [
+    {
+      "amostra": 718,
+      "nota_real": 3,
+      "nota_esperada_vizinhos": 5.8,
+      "notas_dos_10_vizinhos": [
+        4,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7
+      ],
+      "outlier_fisico_quimico_iqr": true,
+      "atributos": {
+        "alcohol": 9.9,
+        "volatile acidity": 0.44,
+        "sulphates": 0.86,
+        "citric acid": 0.42,
+        "chlorides": 0.145,
+        "total sulfur dioxide": 48.0,
+        "density": 0.998
+      }
+    },
+    {
+      "amostra": 1088,
+      "nota_real": 4,
+      "nota_esperada_vizinhos": 6.8,
+      "notas_dos_10_vizinhos": [
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        8
+      ],
+      "outlier_fisico_quimico_iqr": false,
+      "atributos": {
+        "alcohol": 12.0,
+        "volatile acidity": 0.4,
+        "sulphates": 0.56,
+        "citric acid": 0.4,
+        "chlorides": 0.05,
+        "total sulfur dioxide": 10.0,
+        "density": 0.996
+      }
+    },
+    {
+      "amostra": 450,
+      "nota_real": 3,
+      "nota_esperada_vizinhos": 5.7,
+      "notas_dos_10_vizinhos": [
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "outlier_fisico_quimico_iqr": true,
+      "atributos": {
+        "alcohol": 8.4,
+        "volatile acidity": 0.61,
+        "sulphates": 0.63,
+        "citric acid": 0.49,
+        "chlorides": 0.2,
+        "total sulfur dioxide": 16.0,
+        "density": 0.999
+      }
+    },
+    {
+      "amostra": 1165,
+      "nota_real": 3,
+      "nota_esperada_vizinhos": 5.4,
+      "notas_dos_10_vizinhos": [
+        4,
+        5,
+        5,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        7
+      ],
+      "outlier_fisico_quimico_iqr": true,
+      "atributos": {
+        "alcohol": 9.8,
+        "volatile acidity": 0.815,
+        "sulphates": 0.51,
+        "citric acid": 0.0,
+        "chlorides": 0.267,
+        "total sulfur dioxide": 29.0,
+        "density": 0.995
+      }
+    },
+    {
+      "amostra": 956,
+      "nota_real": 4,
+      "nota_esperada_vizinhos": 6.3,
+      "notas_dos_10_vizinhos": [
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        7
+      ],
+      "outlier_fisico_quimico_iqr": false,
+      "atributos": {
+        "alcohol": 11.5,
+        "volatile acidity": 0.58,
+        "sulphates": 0.62,
+        "citric acid": 0.0,
+        "chlorides": 0.096,
+        "total sulfur dioxide": 13.0,
+        "density": 0.996
+      }
+    }
+  ],
+  "observacao_metodologica": "a maioria das amostras tem nota 5 ou 6, o que puxa a nota esperada para o centro; notas extremas tendem a aparecer como inesperadas"
+}

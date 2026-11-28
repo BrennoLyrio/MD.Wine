@@ -1,0 +1,1428 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vinhos Tintos: Qualidade</title>
+<meta name="description" content="Projeto final de Mineração de Dados com LLM via API — Fatec SJC, 6º DSM">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f5f2; --surface: #fcfcfb; --surface-2: #f0ede8; --border: #e2ded6;
+  --text: #1d1a17; --text-2: #52514e; --muted: #7a776f;
+  --wine: #7a1f3d; --wine-soft: #f4e6eb;
+  --s-blue: #2a78d6; --s-orange: #eb6834; --s-gray: #b4b2a9; --grid: #e6e5e0;
+  --good: #1b7a4a; --good-soft: #e3f1e8; --bad: #b3261e; --bad-soft: #fbe9e7;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #141312; --surface: #1a1a19; --surface-2: #232220; --border: #34322e;
+    --text: #f0efec; --text-2: #c3c2b7; --muted: #9a988f;
+    --wine: #e48aa8; --wine-soft: #3a1d27;
+    --s-blue: #3987e5; --s-orange: #d95926; --s-gray: #5f5d57; --grid: #2c2b28;
+    --good: #6fcf97; --good-soft: #1c2e23; --bad: #f2a29b; --bad-soft: #3a1f1c;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141312; --surface: #1a1a19; --surface-2: #232220; --border: #34322e;
+  --text: #f0efec; --text-2: #c3c2b7; --muted: #9a988f;
+  --wine: #e48aa8; --wine-soft: #3a1d27;
+  --s-blue: #3987e5; --s-orange: #d95926; --s-gray: #5f5d57; --grid: #2c2b28;
+  --good: #6fcf97; --good-soft: #1c2e23; --bad: #f2a29b; --bad-soft: #3a1f1c;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 "Source Sans 3", system-ui, sans-serif; }
+h1, h2, h3 { font-family: Fraunces, Georgia, serif; font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; }
+h2 { font-size: 1.9rem; margin: 0 0 .4rem; }
+h3 { font-size: 1.2rem; margin: 1.8rem 0 .6rem; }
+p { margin: .6rem 0; }
+a { color: var(--wine); }
+code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .85em; }
+.muted { color: var(--muted); }
+.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); max-width: 1220px; margin: 0 auto; }
+nav.indice { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 32px 20px; border-right: 1px solid var(--border); }
+nav.indice .marca { font-family: Fraunces, serif; font-weight: 650; color: var(--wine); font-size: 1.05rem; margin-bottom: 18px; display: block; text-decoration: none; }
+nav.indice ol { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+nav.indice li a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--text-2); text-decoration: none; font-size: .93rem; }
+nav.indice li a:hover, nav.indice li a.ativo { background: var(--wine-soft); color: var(--wine); }
+.tema { margin-top: 20px; font: inherit; font-size: .85rem; background: none; border: 1px solid var(--border); color: var(--text-2); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+main { padding: 0 48px 80px; min-width: 0; }
+section { padding: 56px 0 8px; border-bottom: 1px solid var(--border); }
+section:last-of-type { border-bottom: 0; }
+.etapa { font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--wine); }
+.lead { font-size: 1.12rem; color: var(--text-2); max-width: 68ch; }
+.hero { padding-top: 64px; }
+.hero h1 { font-size: clamp(2rem, 4.5vw, 3.1rem); margin: .6rem 0 1rem; max-width: 20ch; }
+.pergunta { border-left: 4px solid var(--wine); background: var(--surface); padding: 18px 22px; border-radius: 0 10px 10px 0; font-family: Fraunces, serif; font-size: 1.2rem; line-height: 1.45; margin: 26px 0; }
+.meta { color: var(--muted); font-size: .92rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin: 26px 0; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+.tile .num { font-family: Fraunces, serif; font-size: 2.1rem; font-weight: 650; line-height: 1.1; }
+.tile .rot { color: var(--text-2); font-size: .9rem; }
+.fluxo { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; padding: 0; list-style: none; }
+.fluxo li { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 5px 14px; font-size: .88rem; }
+.fluxo li.llm { background: var(--wine-soft); border-color: transparent; color: var(--wine); font-weight: 600; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px; margin: 18px 0; }
+.card h4 { margin: 0 0 6px; font-size: 1rem; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.decisao { background: var(--wine-soft); border-radius: 10px; padding: 14px 18px; margin: 16px 0; }
+.decisao strong:first-child { color: var(--wine); }
+.tabela-wrap { overflow-x: auto; margin: 14px 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 12px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: var(--surface-2); font-weight: 600; color: var(--text-2); }
+tbody tr:last-child td { border-bottom: 0; }
+td.dest { font-weight: 700; }
+.chart { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 16px 8px; margin: 18px 0; position: relative; }
+.chart .titulo { font-weight: 600; margin: 0 0 2px; }
+.chart .sub { color: var(--muted); font-size: .85rem; margin: 0 0 8px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart svg text { fill: var(--text-2); font: 12px "Source Sans 3", sans-serif; }
+.legenda { display: flex; flex-wrap: wrap; gap: 14px; font-size: .85rem; color: var(--text-2); margin: 4px 0 6px; }
+.legenda span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--c); vertical-align: -1px; }
+.tip { position: fixed; pointer-events: none; background: var(--text); color: var(--bg); padding: 7px 10px; border-radius: 8px; font-size: .82rem; line-height: 1.4; opacity: 0; transition: opacity .1s; z-index: 10; max-width: 260px; }
+.controles { display: flex; gap: 8px; align-items: center; font-size: .88rem; color: var(--text-2); flex-wrap: wrap; margin-bottom: 6px; }
+.controles button { font: inherit; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.controles button[aria-pressed="true"] { background: var(--wine); border-color: var(--wine); color: var(--surface); }
+.barra-in { display: inline-block; height: 8px; border-radius: 4px; background: var(--s-orange); vertical-align: middle; margin-left: 8px; }
+details { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin: 14px 0; }
+details summary { cursor: pointer; padding: 14px 18px; font-weight: 600; }
+details pre { margin: 0; padding: 0 18px 18px; white-space: pre-wrap; word-break: break-word; max-height: 460px; overflow: auto; color: var(--text-2); }
+.resposta { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--wine); border-radius: 0 12px 12px 0; padding: 6px 24px 14px; }
+.resposta h3 { font-size: 1.1rem; margin-top: 1.2rem; }
+.resposta h4 { margin: 1rem 0 .3rem; }
+.resposta ul { padding-left: 1.2rem; }
+.check { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.check:last-child { border-bottom: 0; }
+.icone { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .8rem; }
+.icone.ok { background: var(--good-soft); color: var(--good); }
+.icone.no { background: var(--bad-soft); color: var(--bad); }
+.icone.parcial { background: var(--wine-soft); color: var(--wine); }
+.pergs .card h4 { font-family: Fraunces, serif; font-size: 1.05rem; }
+.selo { display: inline-block; font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 2px 10px; margin-left: 6px; vertical-align: 2px; }
+.selo.ok { background: var(--good-soft); color: var(--good); }
+.selo.parcial { background: var(--wine-soft); color: var(--wine); }
+.etapas { list-style: none; padding: 0; margin: 14px 0 22px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.etapas a { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--text); text-decoration: none; transition: border-color .15s; }
+.etapas a:hover { border-color: var(--wine); }
+.etapas .n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--wine); color: var(--surface); font-weight: 700; font-size: .9rem; }
+.etapas strong { font-size: .95rem; line-height: 1.25; }
+.etapas small { color: var(--muted); font-size: .8rem; line-height: 1.3; }
+.etapas li.llm a { background: var(--wine-soft); border-color: transparent; }
+section h3 { padding-top: 6px; }
+footer { padding: 40px 0; color: var(--muted); font-size: .9rem; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  nav.indice { position: sticky; top: 0; height: auto; z-index: 5; background: var(--bg); padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--border); }
+  nav.indice .marca, nav.indice .tema { display: none; }
+  nav.indice ol { display: flex; gap: 4px; overflow-x: auto; }
+  nav.indice li a { white-space: nowrap; }
+  main { padding: 0 16px 60px; }
+  section { padding-top: 40px; }
+  h2 { font-size: 1.5rem; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="indice" aria-label="Etapas">
+  <a class="marca" href="#inicio">Vinhos Tintos · Qualidade</a>
+  <ol>
+    <li><a href="#inicio">Início</a></li>
+    <li><a href="#etapa1">1. Escolha do dataset</a></li>
+    <li><a href="#etapa2">2. Entendimento</a></li>
+    <li><a href="#etapa3">3. Preparação</a></li>
+    <li><a href="#etapa4">4. Mineração / Análise</a></li>
+    <li><a href="#etapa5">5. Resultado estruturado</a></li>
+    <li><a href="#etapa6">6. LLM via API</a></li>
+    <li><a href="#etapa7">7. Conclusão do aluno</a></li>
+    <li><a href="#entregas">Entregas</a></li>
+  </ol>
+  <button class="tema" id="tema" type="button">Alternar tema</button>
+</nav>
+<main>
+
+<section id="inicio" class="hero">
+  <div class="etapa">Projeto final · Mineração de Dados com LLM via API</div>
+  <h1>Características físico-químicas e qualidade de vinhos tintos</h1>
+  <p class="meta">Brenno Rosa Lyrio de Oliveira · 6º DSM · Fatec São José dos Campos</p>
+  <div class="pergunta">Quais características físico-químicas estão mais associadas à qualidade dos vinhos tintos e quais amostras apresentam avaliações diferentes das esperadas com base nos padrões identificados?</div>
+  <div class="tiles">
+    <div class="tile"><div class="num">1.359</div><div class="rot">vinhos analisados (de 1.599, sem duplicatas)</div></div>
+    <div class="tile"><div class="num">+0,49</div><div class="rot">teor alcoólico: a maior associação com a nota (Spearman)</div></div>
+    <div class="tile"><div class="num">61</div><div class="rot">notas inesperadas (23 acima, 38 abaixo)</div></div>
+    <div class="tile"><div class="num">77%</div><div class="rot">delas em vinhos <em>sem</em> medição atípica</div></div>
+  </div>
+  <h3>As 7 etapas do projeto</h3>
+  <ol class="etapas">
+    <li><a href="#etapa1"><span class="n">1</span><strong>Escolha do dataset</strong><small>Red Wine Quality, CSV público (UCI/Kaggle)</small></a></li>
+    <li><a href="#etapa2"><span class="n">2</span><strong>Entendimento dos dados</strong><small>atributos, tamanho da base e pergunta</small></a></li>
+    <li><a href="#etapa3"><span class="n">3</span><strong>Preparação dos dados</strong><small>ausentes, duplicidades, seleção, outliers, padronização</small></a></li>
+    <li><a href="#etapa4"><span class="n">4</span><strong>Mineração / Análise</strong><small>correlação, similaridade e distância, notas inesperadas</small></a></li>
+    <li><a href="#etapa5"><span class="n">5</span><strong>Resultado estruturado</strong><small>tabela de achados e resumo JSON</small></a></li>
+    <li class="llm"><a href="#etapa6"><span class="n">6</span><strong>LLM via API</strong><small>Groq interpreta o resumo</small></a></li>
+    <li><a href="#etapa7"><span class="n">7</span><strong>Conclusão do aluno</strong><small>avaliação crítica e conclusão própria</small></a></li>
+  </ol>
+  <div class="decisao"><strong>Importante:</strong> a LLM não substitui a mineração. O <strong>Python produz todos os resultados</strong>; a LLM recebe apenas um resumo agregado e só interpreta, e o CSV nunca é enviado à API. Este site não calcula nada: ele apresenta os resultados gerados pelo notebook.</div>
+</section>
+
+<section id="etapa1">
+  <div class="etapa">Etapa 1</div>
+  <h2>Escolha do dataset</h2>
+  <div class="grid2">
+    <div class="card"><h4>Fonte</h4><p>Red Wine Quality — Cortez et al. (2009). <a href="https://doi.org/10.24432/C56S3T">UCI Machine Learning Repository</a> · <a href="https://www.kaggle.com/datasets/uciml/red-wine-quality-cortez-et-al-2009">Kaggle</a></p><p class="muted">Arquivo <code>data/winequality-red.csv</code> · 1.599 linhas · 12 colunas</p></div>
+    <div class="card"><h4>Privacidade</h4><p>Só medidas de laboratório e uma nota. Não há <strong>nenhum dado pessoal</strong> ou sensível.</p></div>
+  </div>
+  <h3>Por que é adequado ao projeto?</h3>
+  <div class="tabela-wrap"><table><thead><tr><th>Critério do professor</th><th style="text-align:left">Este dataset</th></tr></thead><tbody>
+    <tr><td>arquivo CSV / tabela simples</td><td style="text-align:left">1 arquivo CSV, só colunas numéricas</td></tr>
+    <tr><td>algumas centenas a poucos milhares de linhas</td><td style="text-align:left">1.599 linhas</td></tr>
+    <tr><td>cerca de 5 a 20 atributos úteis</td><td style="text-align:left">11 atributos + a nota</td></tr>
+    <tr><td>atributos compreensíveis</td><td style="text-align:left">medidas químicas com significado conhecido</td></tr>
+    <tr><td>permite uma pergunta clara</td><td style="text-align:left">relação entre medidas e nota de qualidade</td></tr>
+  </tbody></table></div>
+</section>
+
+<section id="etapa2">
+  <div class="etapa">Etapa 2</div>
+  <h2>Entendimento dos dados</h2>
+  <p class="lead">Cada linha é <strong>uma amostra de vinho tinto português</strong> (Vinho Verde) com 11 medições de laboratório e uma nota sensorial de 0 a 10, a mediana de pelo menos 3 especialistas.</p>
+  <h3>2.1 Atributos</h3>
+  <div class="tabela-wrap"><table><thead><tr><th>Atributo</th><th style="text-align:left">Significado</th><th style="text-align:left">Unidade</th></tr></thead><tbody>
+    <tr><td>fixed acidity</td><td style="text-align:left">acidez fixa (ácido tartárico)</td><td style="text-align:left">g/dm³</td></tr>
+    <tr><td>volatile acidity</td><td style="text-align:left">acidez volátil (em excesso lembra vinagre)</td><td style="text-align:left">g/dm³</td></tr>
+    <tr><td>citric acid</td><td style="text-align:left">ácido cítrico</td><td style="text-align:left">g/dm³</td></tr>
+    <tr><td>residual sugar</td><td style="text-align:left">açúcar residual</td><td style="text-align:left">g/dm³</td></tr>
+    <tr><td>chlorides</td><td style="text-align:left">cloretos (sal)</td><td style="text-align:left">g/dm³</td></tr>
+    <tr><td>free sulfur dioxide</td><td style="text-align:left">dióxido de enxofre livre</td><td style="text-align:left">mg/dm³</td></tr>
+    <tr><td>total sulfur dioxide</td><td style="text-align:left">dióxido de enxofre total</td><td style="text-align:left">mg/dm³</td></tr>
+    <tr><td>density</td><td style="text-align:left">densidade</td><td style="text-align:left">g/cm³</td></tr>
+    <tr><td>pH</td><td style="text-align:left">pH</td><td style="text-align:left">—</td></tr>
+    <tr><td>sulphates</td><td style="text-align:left">sulfatos (sulfato de potássio)</td><td style="text-align:left">g/dm³</td></tr>
+    <tr><td>alcohol</td><td style="text-align:left">teor alcoólico</td><td style="text-align:left">% vol.</td></tr>
+    <tr><td><strong>quality</strong></td><td style="text-align:left"><strong>nota de qualidade (variável de referência)</strong></td><td style="text-align:left">0–10</td></tr>
+  </tbody></table></div>
+  <h3>2.2 Distribuição das notas</h3>
+  <div class="chart" id="c-notas"><p class="titulo">Distribuição das notas de qualidade (base sem duplicatas)</p><p class="sub">Notas agrupadas em faixas: baixa (3–4), média (5–6) e alta (7–8)</p>
+    <div class="legenda"><span style="--c:var(--s-orange)">baixa</span><span style="--c:var(--s-gray)">média</span><span style="--c:var(--s-blue)">alta</span></div></div>
+  <div class="decisao"><strong>Atenção:</strong> as notas 5 e 6 somam cerca de 82% das amostras. Esse desbalanceamento influencia a análise de notas inesperadas (Etapa 4.3).</div>
+  <h3>2.3 As 4 perguntas "Antes de começar"</h3>
+  <div class="grid2">
+    <div class="card"><h4>1. O que cada linha representa?</h4><p>Uma amostra de vinho tinto, com 11 medições de laboratório e uma nota sensorial.</p></div>
+    <div class="card"><h4>2. Quais atributos são úteis?</h4><p>Os que se associam à nota: 7 dos 11, selecionados pela correlação (Etapa 3.2).</p></div>
+    <div class="card"><h4>3. Qual pergunta quero investigar?</h4><p>Quais atributos se associam à qualidade e quais vinhos têm nota diferente da esperada para o seu perfil.</p></div>
+    <div class="card"><h4>4. Que técnica estudada ajuda?</h4><p>Correlação com Pandas; similaridade e distância euclidiana; outliers (Z-Score, IQR, Isolation Forest); padronização; engenharia de atributos.</p></div>
+  </div>
+  <p>Vários atributos têm <strong>forte assimetria</strong> (cauda longa de valores altos): cloretos, açúcar residual, sulfatos e os dióxidos de enxofre. As escalas também são muito diferentes: a densidade fica perto de 1, e o SO₂ total chega a centenas. Isso orienta as decisões das Etapas 3 e 4.</p>
+</section>
+
+<section id="etapa3">
+  <div class="etapa">Etapa 3</div>
+  <h2>Preparação dos dados</h2>
+  <h3>3.1 Qualidade dos dados</h3>
+  <div class="tabela-wrap"><table><thead><tr><th>Verificação</th><th>Ocorrências</th></tr></thead><tbody>
+    <tr><td>Valores ausentes</td><td>0</td></tr>
+    <tr><td>Linhas totalmente duplicadas</td><td class="dest">240</td></tr>
+    <tr><td>Perfis idênticos com notas diferentes</td><td>0</td></tr>
+    <tr><td>Valores negativos</td><td>0</td></tr>
+    <tr><td>pH fora de [0, 14]</td><td>0</td></tr>
+    <tr><td>SO₂ livre maior que SO₂ total</td><td>0</td></tr>
+  </tbody></table></div>
+  <div class="decisao"><strong>Decisão — remover as 240 duplicatas.</strong> Elas dariam peso dobrado a alguns perfis. Pior: na etapa de similaridade, cada cópia seria a vizinha mais próxima da outra (distância 0), e a nota esperada de um vinho viria dele mesmo. Como nenhuma duplicata tem nota conflitante, nenhuma divergência real foi perdida.</div>
+  <h3>3.2 Seleção de atributos</h3>
+  <p>Ficaram os atributos com |correlação de Spearman com a nota| ≥ 0,15: <strong>alcohol, volatile acidity, sulphates, citric acid, chlorides, total sulfur dioxide, density</strong>. Os descartados (fixed acidity, residual sugar, free sulfur dioxide, pH) praticamente não se relacionam com a nota e só acrescentariam ruído à distância entre vinhos. Os valores de correlação estão na Etapa 4.1.</p>
+  <h3>3.3 Engenharia de atributos</h3>
+  <p>Criamos quatro atributos com significado químico e medimos se eles se associam à nota:</p>
+  <div id="t-eng"></div>
+  <ul>
+    <li><strong>Achado:</strong> a <strong>proporção de SO₂ livre</strong> (SO₂ livre ÷ total) se associa à nota bem mais do que o SO₂ livre sozinho (ρ = −0,06). A forma como o enxofre está distribuído parece importar mais do que a quantidade.</li>
+    <li><code>alcool_por_densidade</code> e <code>so2_ligado</code> são quase cópias de atributos originais (última coluna perto de 1) e não acrescentam informação nova; <code>acidez_total</code> tem associação fraca.</li>
+  </ul>
+  <div class="decisao"><strong>Decisão — os atributos criados não entram na distância.</strong> Dois deles contariam a mesma informação duas vezes. A proporção de SO₂ livre ficou de fora para que a distância use só medidas originais de laboratório, mais fáceis de interpretar; incluí-la fica como possível melhoria. Outros atributos criados pelo processo: <code>faixa</code>, as marcações de outlier e a <code>nota_esperada</code> / <code>divergencia</code> da Etapa 4.</div>
+  <h3>3.4 Outliers físico-químicos: Z-Score × IQR</h3>
+  <p>O objetivo aqui é achar <strong>medições incomuns</strong>, o que é diferente de <strong>nota inesperada</strong>.</p>
+  <div class="chart" id="c-out"><p class="titulo">Valores atípicos por atributo selecionado</p><p class="sub">Z-Score: |z| &gt; 3 · IQR: fora de [Q1 − 1,5·IQR, Q3 + 1,5·IQR]</p>
+    <div class="legenda"><span style="--c:var(--s-blue)">Z-Score</span><span style="--c:var(--s-orange)">IQR</span></div></div>
+  <p>O IQR marca <strong>198</strong> amostras e o Z-Score marca <strong>77</strong>, e todas as do Z-Score também estão no IQR. Em atributos com cauda longa, o desvio padrão fica inflado e o Z-Score passa a exigir valores muito extremos. Já o IQR usa quartis e é robusto à assimetria.</p>
+  <div class="decisao"><strong>Decisão — manter e apenas marcar.</strong> São medições plausíveis, não erros. Removê-las poderia apagar justamente os vinhos incomuns que a pergunta quer investigar.</div>
+  <h3>3.5 Transformação: log + padronização</h3>
+  <p>Aplicamos <strong>log</strong> nos atributos com assimetria &gt; 1 (sulphates, chlorides, total sulfur dioxide) e depois <strong>padronização Z-Score</strong> (média 0, desvio 1). Sem isso, o SO₂ total dominaria a distância euclidiana e a densidade (variações na 3ª casa decimal) seria ignorada.</p>
+  <p><strong>Por que não Min-Max?</strong> A Min-Max usa o mínimo e o máximo, então um único valor extremo define a escala. Com ela, metade dos vinhos ficaria espremida no primeiro décimo da escala em cloretos, SO₂ total e sulfatos. Com log + Z-Score, cada diferença é medida em desvios padrão, uma unidade comum a todos os atributos.</p>
+  <h3>3.6 Outliers multivariados: Isolation Forest</h3>
+  <p>O Z-Score e o IQR olham um atributo por vez. O <strong>Isolation Forest</strong> olha a <strong>combinação</strong> de todos os atributos padronizados (<code>contamination = 0.05</code>, <code>random_state = 42</code>).</p>
+  <div class="tiles"><div class="tile"><div class="num">68</div><div class="rot">vinhos sinalizados pelo Isolation Forest</div></div><div class="tile"><div class="num">55</div><div class="rot">deles também sinalizados pelo IQR</div></div><div class="tile"><div class="num">13</div><div class="rot">só pelo Isolation Forest (combinação rara, sem valor extremo isolado)</div></div></div>
+  <p class="muted">Como nas atividades da disciplina, o modelo apenas <strong>sinaliza</strong> candidatos; nada é removido.</p>
+</section>
+
+<section id="etapa4">
+  <div class="etapa">Etapa 4</div>
+  <h2>Mineração / Análise</h2>
+  <p class="lead">Duas análises respondem às duas partes da pergunta: <strong>4.1 associações</strong> (quais atributos acompanham a nota) e <strong>4.2–4.3 similaridade e distância</strong> (quais vinhos têm nota diferente da dos vinhos mais parecidos).</p>
+  <h3>4.1 Associação entre atributos e qualidade</h3>
+  <p>A nota é ordinal e vários atributos são assimétricos, por isso a medida principal é a correlação de <strong>Spearman</strong>. Correlação indica associação, não causa.</p>
+  <div class="chart" id="c-corr"><p class="titulo">Correlação de Spearman com a nota</p><p class="sub">Passe o mouse para ver também o valor de Pearson. Barras claras = atributos descartados; tracejado = limiar |0,15|.</p>
+    <div class="legenda"><span style="--c:var(--s-blue)">associação positiva</span><span style="--c:var(--s-orange)">associação negativa</span></div></div>
+  <p><strong>Perfil típico (mediana) por faixa de qualidade</strong>. Em negrito, os atributos selecionados:</p>
+  <div id="t-medianas"></div>
+  <p>Os vinhos bem avaliados têm, em mediana, <strong>mais álcool</strong>, <strong>menos acidez volátil</strong>, <strong>mais sulfatos</strong> e <strong>mais ácido cítrico</strong>. As distribuições, porém, se sobrepõem bastante: nenhum atributo isolado separa bons e maus vinhos.</p>
+
+  <h3>4.2 Similaridade e distância: a "nota esperada"</h3>
+  <div class="grid2">
+    <div class="card"><h4>Método</h4><ol style="padding-left:1.2rem;margin:.4rem 0">
+      <li>Distância euclidiana entre todos os pares de vinhos (atributos da Etapa 3.5).</li>
+      <li>Para cada vinho, os <strong>10 vizinhos</strong> mais próximos.</li>
+      <li><strong>Nota esperada</strong> = média das notas desses vizinhos.</li>
+      <li><strong>Divergência</strong> = nota real − esperada.</li>
+      <li><strong>Inesperada</strong> se |divergência| ≥ 1,5.</li></ol></div>
+    <div class="card"><h4>Os vizinhos informam algo?</h4>
+      <div class="tiles" style="margin:8px 0"><div class="tile"><div class="num">0,517</div><div class="rot">erro médio usando vizinhos</div></div><div class="tile"><div class="num">0,694</div><div class="rot">erro médio usando a média geral</div></div></div>
+      <p class="muted">Os vizinhos erram 26% menos: vinhos parecidos tendem a ter notas parecidas. O limiar de 1,5 equivale a cerca de 2,2 desvios padrão da divergência.</p></div>
+  </div>
+  <p><strong>Distância euclidiana passo a passo</strong>: o vinho 383 e o seu vizinho mais próximo, o 174. Calculamos a diferença em cada atributo padronizado, elevamos ao quadrado, somamos e tiramos a raiz. O resultado (1,0853) é igual ao da matriz calculada pela <code>cdist</code>.</p>
+  <div id="t-manual"></div>
+  <p><strong>Recorte da matriz de distâncias (5 vinhos)</strong>: a diagonal é 0 e a matriz é simétrica, d(A, B) = d(B, A).</p>
+  <div id="t-matriz"></div>
+  <p><strong>Sensibilidade à escolha de k</strong></p>
+  <div id="t-sens"></div>
+  <p><strong>38</strong> amostras aparecem como inesperadas nos três valores de k. Esses são os <strong>casos robustos</strong>, que não dependem da escolha de k.</p>
+
+  <h3>4.3 Vinhos com notas diferentes das esperadas</h3>
+  <div class="chart" id="c-scatter"><p class="titulo">Notas inesperadas no espaço dos atributos</p>
+    <div class="controles" role="group" aria-label="Eixo vertical">Eixo vertical:
+      <button type="button" data-y="2" aria-pressed="true">acidez volátil</button><button type="button" data-y="3" aria-pressed="false">sulfatos</button></div>
+    <div class="legenda"><span style="--c:var(--s-gray)">dentro do esperado</span><span style="--c:var(--s-blue)">nota ACIMA do esperado</span><span style="--c:var(--s-orange)">nota ABAIXO do esperado</span></div></div>
+  <p><strong>Em quais notas elas aparecem?</strong></p>
+  <div id="t-pornota"></div>
+  <div class="decisao"><strong>Ponto crítico do método.</strong> Os casos se concentram nas notas extremas, e <strong>nenhum vinho nota 6</strong> foi marcado. Como quase todos os vizinhos têm nota 5 ou 6, a nota esperada fica perto de 5,5. A leitura correta é: <em>vinhos de nota extrema cujo perfil se parece com o de vinhos medianos</em>, e não "avaliações erradas".</div>
+  <p><strong>Perfil dos casos inesperados × perfil da sua faixa (medianas)</strong></p>
+  <div id="t-perfil"></div>
+  <p>Os vinhos de nota alta <strong>acima do esperado</strong> têm menos álcool, mais acidez volátil e menos ácido cítrico que a faixa alta. O perfil deles fica mais próximo do mediano. Já os de nota baixa <strong>abaixo do esperado</strong> ficam entre o perfil baixo e o médio. Os grupos são pequenos, então essas medianas são indicativas.</p>
+  <p><strong>Outlier físico-químico ≠ nota inesperada</strong></p>
+  <div id="t-cruz"></div>
+  <p>O padrão se repete com os três métodos de outlier:</p>
+  <div id="t-metodos"></div>
+  <p><strong>Maiores divergências</strong></p>
+  <div class="grid2"><div><p class="muted">Notas acima do esperado</p><div id="t-acima"></div></div><div><p class="muted">Notas abaixo do esperado</p><div id="t-abaixo"></div></div></div>
+</section>
+
+<section id="etapa5">
+  <div class="etapa">Etapa 5</div>
+  <h2>Resultado estruturado</h2>
+  <p class="lead">Os achados das etapas anteriores foram organizados numa tabela-síntese e num resumo JSON. <strong>Só esse resumo</strong> é enviado à LLM.</p>
+  <div class="tabela-wrap"><table><thead><tr><th>Achado</th><th style="text-align:left">Resultado</th></tr></thead><tbody><tr><td>Registros analisados (sem duplicatas)</td><td style='text-align:left'>1359 de 1599</td></tr><tr><td>Atributo mais associado à nota</td><td style='text-align:left'>alcohol (Spearman +0.488)</td></tr><tr><td>2º e 3º mais associados</td><td style='text-align:left'>volatile acidity (-0.387); sulphates (+0.381)</td></tr><tr><td>Atributos selecionados</td><td style='text-align:left'>7: alcohol, volatile acidity, sulphates, citric acid, chlorides, total sulfur dioxide, density</td></tr><tr><td>Amostras com outlier (Z-Score | IQR)</td><td style='text-align:left'>77 | 198</td></tr><tr><td>Erro médio da nota esperada (vizinhos | média geral)</td><td style='text-align:left'>0.517 | 0.694</td></tr><tr><td>Notas inesperadas (|divergência| &gt;= 1,5)</td><td style='text-align:left'>61 (23 acima, 38 abaixo)</td></tr><tr><td>Casos robustos (k = 5, 10 e 15)</td><td style='text-align:left'>38</td></tr><tr><td>Notas inesperadas em vinhos SEM outlier</td><td style='text-align:left'>47 de 61</td></tr></tbody></table></div>
+  <details><summary>Ver o resumo JSON enviado à LLM (outputs/resumo_mineracao.json)</summary><pre>{
+  &quot;dataset&quot;: &quot;Red Wine Quality (Cortez et al., 2009) - amostras de vinho tinto, 11 medidas fisico-quimicas e nota sensorial (0-10, mediana de &gt;=3 especialistas)&quot;,
+  &quot;registros_originais&quot;: 1599,
+  &quot;duplicatas_removidas&quot;: 240,
+  &quot;registros_analisados&quot;: 1359,
+  &quot;valores_ausentes&quot;: 0,
+  &quot;distribuicao_notas&quot;: {
+    &quot;3&quot;: 10,
+    &quot;4&quot;: 53,
+    &quot;5&quot;: 577,
+    &quot;6&quot;: 535,
+    &quot;7&quot;: 167,
+    &quot;8&quot;: 17
+  },
+  &quot;faixas&quot;: {
+    &quot;baixa (3-4)&quot;: 63,
+    &quot;media (5-6)&quot;: 1112,
+    &quot;alta (7-8)&quot;: 184
+  },
+  &quot;correlacao_spearman_com_nota&quot;: {
+    &quot;alcohol&quot;: 0.488,
+    &quot;volatile acidity&quot;: -0.387,
+    &quot;sulphates&quot;: 0.381,
+    &quot;citric acid&quot;: 0.219,
+    &quot;chlorides&quot;: -0.204,
+    &quot;total sulfur dioxide&quot;: -0.197,
+    &quot;density&quot;: -0.184,
+    &quot;fixed acidity&quot;: 0.112,
+    &quot;free sulfur dioxide&quot;: -0.059,
+    &quot;pH&quot;: -0.043,
+    &quot;residual sugar&quot;: 0.026
+  },
+  &quot;atributos_selecionados (|spearman|&gt;=0.15)&quot;: [
+    &quot;alcohol&quot;,
+    &quot;volatile acidity&quot;,
+    &quot;sulphates&quot;,
+    &quot;citric acid&quot;,
+    &quot;chlorides&quot;,
+    &quot;total sulfur dioxide&quot;,
+    &quot;density&quot;
+  ],
+  &quot;medianas_por_faixa&quot;: {
+    &quot;baixa&quot;: {
+      &quot;alcohol&quot;: 10.0,
+      &quot;volatile acidity&quot;: 0.68,
+      &quot;sulphates&quot;: 0.56,
+      &quot;citric acid&quot;: 0.08,
+      &quot;chlorides&quot;: 0.08,
+      &quot;total sulfur dioxide&quot;: 26.0,
+      &quot;density&quot;: 0.997
+    },
+    &quot;media&quot;: {
+      &quot;alcohol&quot;: 10.0,
+      &quot;volatile acidity&quot;: 0.535,
+      &quot;sulphates&quot;: 0.61,
+      &quot;citric acid&quot;: 0.24,
+      &quot;chlorides&quot;: 0.08,
+      &quot;total sulfur dioxide&quot;: 41.0,
+      &quot;density&quot;: 0.997
+    },
+    &quot;alta&quot;: {
+      &quot;alcohol&quot;: 11.6,
+      &quot;volatile acidity&quot;: 0.37,
+      &quot;sulphates&quot;: 0.74,
+      &quot;citric acid&quot;: 0.4,
+      &quot;chlorides&quot;: 0.071,
+      &quot;total sulfur dioxide&quot;: 26.5,
+      &quot;density&quot;: 0.996
+    }
+  },
+  &quot;outliers&quot;: {
+    &quot;amostras_com_outlier_zscore(|z|&gt;3)&quot;: 77,
+    &quot;amostras_com_outlier_iqr(1.5)&quot;: 198,
+    &quot;decisao&quot;: &quot;outliers mantidos e apenas marcados (medicoes plausiveis)&quot;
+  },
+  &quot;metodo_nota_esperada&quot;: &quot;media das notas dos 10 vizinhos mais proximos (distancia euclidiana sobre atributos selecionados, log nos assimetricos + padronizacao z-score); inesperada se |nota real - esperada| &gt;= 1.5&quot;,
+  &quot;validacao&quot;: {
+    &quot;MAE_vizinhos&quot;: 0.517,
+    &quot;MAE_media_geral&quot;: 0.694
+  },
+  &quot;avaliacoes_inesperadas&quot;: {
+    &quot;total&quot;: 61,
+    &quot;acima_do_esperado&quot;: 23,
+    &quot;abaixo_do_esperado&quot;: 38,
+    &quot;robustas_em_k_5_10_15&quot;: 38,
+    &quot;por_nota_real&quot;: {
+      &quot;3&quot;: 9,
+      &quot;4&quot;: 20,
+      &quot;5&quot;: 9,
+      &quot;7&quot;: 14,
+      &quot;8&quot;: 9
+    },
+    &quot;pct_inesperadas_entre_outliers_iqr&quot;: 7.1,
+    &quot;pct_inesperadas_entre_nao_outliers&quot;: 4.0
+  },
+  &quot;medianas_grupos_inesperados&quot;: {
+    &quot;faixa alta (todos)&quot;: {
+      &quot;alcohol&quot;: 11.6,
+      &quot;volatile acidity&quot;: 0.37,
+      &quot;sulphates&quot;: 0.74,
+      &quot;citric acid&quot;: 0.4,
+      &quot;chlorides&quot;: 0.071,
+      &quot;total sulfur dioxide&quot;: 26.5,
+      &quot;density&quot;: 0.996,
+      &quot;n&quot;: 184
+    },
+    &quot;alta e ACIMA do esperado&quot;: {
+      &quot;alcohol&quot;: 10.5,
+      &quot;volatile acidity&quot;: 0.55,
+      &quot;sulphates&quot;: 0.68,
+      &quot;citric acid&quot;: 0.16,
+      &quot;chlorides&quot;: 0.08,
+      &quot;total sulfur dioxide&quot;: 21.0,
+      &quot;density&quot;: 0.997,
+      &quot;n&quot;: 23
+    },
+    &quot;faixa média (todos)&quot;: {
+      &quot;alcohol&quot;: 10.0,
+      &quot;volatile acidity&quot;: 0.535,
+      &quot;sulphates&quot;: 0.61,
+      &quot;citric acid&quot;: 0.24,
+      &quot;chlorides&quot;: 0.08,
+      &quot;total sulfur dioxide&quot;: 41.0,
+      &quot;density&quot;: 0.997,
+      &quot;n&quot;: 1112
+    },
+    &quot;baixa e ABAIXO do esperado&quot;: {
+      &quot;alcohol&quot;: 10.1,
+      &quot;volatile acidity&quot;: 0.61,
+      &quot;sulphates&quot;: 0.57,
+      &quot;citric acid&quot;: 0.2,
+      &quot;chlorides&quot;: 0.082,
+      &quot;total sulfur dioxide&quot;: 29.0,
+      &quot;density&quot;: 0.997,
+      &quot;n&quot;: 29
+    },
+    &quot;faixa baixa (todos)&quot;: {
+      &quot;alcohol&quot;: 10.0,
+      &quot;volatile acidity&quot;: 0.68,
+      &quot;sulphates&quot;: 0.56,
+      &quot;citric acid&quot;: 0.08,
+      &quot;chlorides&quot;: 0.08,
+      &quot;total sulfur dioxide&quot;: 26.0,
+      &quot;density&quot;: 0.997,
+      &quot;n&quot;: 63
+    }
+  },
+  &quot;exemplos_nota_acima_do_esperado&quot;: [
+    {
+      &quot;amostra&quot;: 383,
+      &quot;nota_real&quot;: 8,
+      &quot;nota_esperada_vizinhos&quot;: 5.8,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: false,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 9.8,
+        &quot;volatile acidity&quot;: 0.31,
+        &quot;sulphates&quot;: 0.82,
+        &quot;citric acid&quot;: 0.72,
+        &quot;chlorides&quot;: 0.072,
+        &quot;total sulfur dioxide&quot;: 29.0,
+        &quot;density&quot;: 0.999
+      }
+    },
+    {
+      &quot;amostra&quot;: 927,
+      &quot;nota_real&quot;: 8,
+      &quot;nota_esperada_vizinhos&quot;: 6.0,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: false,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 11.8,
+        &quot;volatile acidity&quot;: 0.26,
+        &quot;sulphates&quot;: 0.63,
+        &quot;citric acid&quot;: 0.54,
+        &quot;chlorides&quot;: 0.083,
+        &quot;total sulfur dioxide&quot;: 74.0,
+        &quot;density&quot;: 0.995
+      }
+    },
+    {
+      &quot;amostra&quot;: 6,
+      &quot;nota_real&quot;: 7,
+      &quot;nota_esperada_vizinhos&quot;: 5.1,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        6
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: false,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 10.0,
+        &quot;volatile acidity&quot;: 0.65,
+        &quot;sulphates&quot;: 0.47,
+        &quot;citric acid&quot;: 0.0,
+        &quot;chlorides&quot;: 0.065,
+        &quot;total sulfur dioxide&quot;: 21.0,
+        &quot;density&quot;: 0.995
+      }
+    },
+    {
+      &quot;amostra&quot;: 434,
+      &quot;nota_real&quot;: 8,
+      &quot;nota_esperada_vizinhos&quot;: 6.1,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: false,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 11.0,
+        &quot;volatile acidity&quot;: 0.35,
+        &quot;sulphates&quot;: 0.65,
+        &quot;citric acid&quot;: 0.53,
+        &quot;chlorides&quot;: 0.07,
+        &quot;total sulfur dioxide&quot;: 16.0,
+        &quot;density&quot;: 0.997
+      }
+    },
+    {
+      &quot;amostra&quot;: 554,
+      &quot;nota_real&quot;: 7,
+      &quot;nota_esperada_vizinhos&quot;: 5.1,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        6
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: true,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 10.2,
+        &quot;volatile acidity&quot;: 0.915,
+        &quot;sulphates&quot;: 0.65,
+        &quot;citric acid&quot;: 0.12,
+        &quot;chlorides&quot;: 0.143,
+        &quot;total sulfur dioxide&quot;: 23.0,
+        &quot;density&quot;: 0.996
+      }
+    }
+  ],
+  &quot;exemplos_nota_abaixo_do_esperado&quot;: [
+    {
+      &quot;amostra&quot;: 718,
+      &quot;nota_real&quot;: 3,
+      &quot;nota_esperada_vizinhos&quot;: 5.8,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        4,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: true,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 9.9,
+        &quot;volatile acidity&quot;: 0.44,
+        &quot;sulphates&quot;: 0.86,
+        &quot;citric acid&quot;: 0.42,
+        &quot;chlorides&quot;: 0.145,
+        &quot;total sulfur dioxide&quot;: 48.0,
+        &quot;density&quot;: 0.998
+      }
+    },
+    {
+      &quot;amostra&quot;: 1088,
+      &quot;nota_real&quot;: 4,
+      &quot;nota_esperada_vizinhos&quot;: 6.8,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        8
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: false,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 12.0,
+        &quot;volatile acidity&quot;: 0.4,
+        &quot;sulphates&quot;: 0.56,
+        &quot;citric acid&quot;: 0.4,
+        &quot;chlorides&quot;: 0.05,
+        &quot;total sulfur dioxide&quot;: 10.0,
+        &quot;density&quot;: 0.996
+      }
+    },
+    {
+      &quot;amostra&quot;: 450,
+      &quot;nota_real&quot;: 3,
+      &quot;nota_esperada_vizinhos&quot;: 5.7,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: true,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 8.4,
+        &quot;volatile acidity&quot;: 0.61,
+        &quot;sulphates&quot;: 0.63,
+        &quot;citric acid&quot;: 0.49,
+        &quot;chlorides&quot;: 0.2,
+        &quot;total sulfur dioxide&quot;: 16.0,
+        &quot;density&quot;: 0.999
+      }
+    },
+    {
+      &quot;amostra&quot;: 1165,
+      &quot;nota_real&quot;: 3,
+      &quot;nota_esperada_vizinhos&quot;: 5.4,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        4,
+        5,
+        5,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        7
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: true,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 9.8,
+        &quot;volatile acidity&quot;: 0.815,
+        &quot;sulphates&quot;: 0.51,
+        &quot;citric acid&quot;: 0.0,
+        &quot;chlorides&quot;: 0.267,
+        &quot;total sulfur dioxide&quot;: 29.0,
+        &quot;density&quot;: 0.995
+      }
+    },
+    {
+      &quot;amostra&quot;: 956,
+      &quot;nota_real&quot;: 4,
+      &quot;nota_esperada_vizinhos&quot;: 6.3,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        7
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: false,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 11.5,
+        &quot;volatile acidity&quot;: 0.58,
+        &quot;sulphates&quot;: 0.62,
+        &quot;citric acid&quot;: 0.0,
+        &quot;chlorides&quot;: 0.096,
+        &quot;total sulfur dioxide&quot;: 13.0,
+        &quot;density&quot;: 0.996
+      }
+    }
+  ],
+  &quot;observacao_metodologica&quot;: &quot;a maioria das amostras tem nota 5 ou 6, o que puxa a nota esperada para o centro; notas extremas tendem a aparecer como inesperadas&quot;
+}</pre></details>
+</section>
+
+<section id="etapa6">
+  <div class="etapa">Etapa 6</div>
+  <h2>LLM via API</h2>
+  <p class="lead">O resumo JSON foi enviado ao <strong>Groq</strong> (modelo <code>openai/gpt-oss-120b</code>, temperatura 0,2). O prompt define o <strong>contexto</strong>, os <strong>limites</strong> (não inventar, não inferir causa, não julgar avaliadores) e o <strong>formato da saída</strong>.</p>
+  <details><summary>6.1 Ver o prompt completo enviado</summary><pre>=== SYSTEM ===
+Você é um assistente de análise de dados. Você receberá, em JSON, resultados produzidos
+por um processo de Mineração de Dados em Python sobre o dataset Red Wine Quality
+(amostras de vinho tinto com medidas físico-químicas de laboratório e uma nota sensorial
+de 0 a 10 dada por especialistas).
+
+Sua tarefa é INTERPRETAR exclusivamente os resultados fornecidos.
+
+Regras obrigatórias:
+1. Use apenas números que aparecem no JSON. Não invente valores, médias ou percentuais.
+2. Correlação não é causalidade: descreva associações, nunca afirme que um atributo &quot;causa&quot;
+   ou &quot;determina&quot; a qualidade.
+3. Não afirme que uma avaliação inesperada esteja errada; trate-a como divergência em relação
+   a vinhos de perfil semelhante, que pode ter outras explicações.
+4. Diferencie &quot;outlier físico-químico&quot; (medição incomum) de &quot;avaliação inesperada&quot;
+   (nota diferente da de vinhos parecidos).
+5. Se algo não puder ser concluído com os dados fornecidos, diga isso explicitamente.
+
+Responda em português, em Markdown, com exatamente estas seções:
+## 1. Principais associações
+## 2. Perfil dos vinhos mais bem e mais mal avaliados
+## 3. Avaliações inesperadas (comente os exemplos fornecidos)
+## 4. Outliers físico-químicos x avaliações inesperadas
+## 5. Hipóteses interpretativas (marque claramente como hipóteses)
+## 6. Limitações da análise
+## 7. Conclusão (máximo 5 linhas)
+
+=== USER ===
+Resultados da mineração (JSON):
+{
+  &quot;dataset&quot;: &quot;Red Wine Quality (Cortez et al., 2009) - amostras de vinho tinto, 11 medidas fisico-quimicas e nota sensorial (0-10, mediana de &gt;=3 especialistas)&quot;,
+  &quot;registros_originais&quot;: 1599,
+  &quot;duplicatas_removidas&quot;: 240,
+  &quot;registros_analisados&quot;: 1359,
+  &quot;valores_ausentes&quot;: 0,
+  &quot;distribuicao_notas&quot;: {
+    &quot;3&quot;: 10,
+    &quot;4&quot;: 53,
+    &quot;5&quot;: 577,
+    &quot;6&quot;: 535,
+    &quot;7&quot;: 167,
+    &quot;8&quot;: 17
+  },
+  &quot;faixas&quot;: {
+    &quot;baixa (3-4)&quot;: 63,
+    &quot;media (5-6)&quot;: 1112,
+    &quot;alta (7-8)&quot;: 184
+  },
+  &quot;correlacao_spearman_com_nota&quot;: {
+    &quot;alcohol&quot;: 0.488,
+    &quot;volatile acidity&quot;: -0.387,
+    &quot;sulphates&quot;: 0.381,
+    &quot;citric acid&quot;: 0.219,
+    &quot;chlorides&quot;: -0.204,
+    &quot;total sulfur dioxide&quot;: -0.197,
+    &quot;density&quot;: -0.184,
+    &quot;fixed acidity&quot;: 0.112,
+    &quot;free sulfur dioxide&quot;: -0.059,
+    &quot;pH&quot;: -0.043,
+    &quot;residual sugar&quot;: 0.026
+  },
+  &quot;atributos_selecionados (|spearman|&gt;=0.15)&quot;: [
+    &quot;alcohol&quot;,
+    &quot;volatile acidity&quot;,
+    &quot;sulphates&quot;,
+    &quot;citric acid&quot;,
+    &quot;chlorides&quot;,
+    &quot;total sulfur dioxide&quot;,
+    &quot;density&quot;
+  ],
+  &quot;medianas_por_faixa&quot;: {
+    &quot;baixa&quot;: {
+      &quot;alcohol&quot;: 10.0,
+      &quot;volatile acidity&quot;: 0.68,
+      &quot;sulphates&quot;: 0.56,
+      &quot;citric acid&quot;: 0.08,
+      &quot;chlorides&quot;: 0.08,
+      &quot;total sulfur dioxide&quot;: 26.0,
+      &quot;density&quot;: 0.997
+    },
+    &quot;media&quot;: {
+      &quot;alcohol&quot;: 10.0,
+      &quot;volatile acidity&quot;: 0.535,
+      &quot;sulphates&quot;: 0.61,
+      &quot;citric acid&quot;: 0.24,
+      &quot;chlorides&quot;: 0.08,
+      &quot;total sulfur dioxide&quot;: 41.0,
+      &quot;density&quot;: 0.997
+    },
+    &quot;alta&quot;: {
+      &quot;alcohol&quot;: 11.6,
+      &quot;volatile acidity&quot;: 0.37,
+      &quot;sulphates&quot;: 0.74,
+      &quot;citric acid&quot;: 0.4,
+      &quot;chlorides&quot;: 0.071,
+      &quot;total sulfur dioxide&quot;: 26.5,
+      &quot;density&quot;: 0.996
+    }
+  },
+  &quot;outliers&quot;: {
+    &quot;amostras_com_outlier_zscore(|z|&gt;3)&quot;: 77,
+    &quot;amostras_com_outlier_iqr(1.5)&quot;: 198,
+    &quot;decisao&quot;: &quot;outliers mantidos e apenas marcados (medicoes plausiveis)&quot;
+  },
+  &quot;metodo_nota_esperada&quot;: &quot;media das notas dos 10 vizinhos mais proximos (distancia euclidiana sobre atributos selecionados, log nos assimetricos + padronizacao z-score); inesperada se |nota real - esperada| &gt;= 1.5&quot;,
+  &quot;validacao&quot;: {
+    &quot;MAE_vizinhos&quot;: 0.517,
+    &quot;MAE_media_geral&quot;: 0.694
+  },
+  &quot;avaliacoes_inesperadas&quot;: {
+    &quot;total&quot;: 61,
+    &quot;acima_do_esperado&quot;: 23,
+    &quot;abaixo_do_esperado&quot;: 38,
+    &quot;robustas_em_k_5_10_15&quot;: 38,
+    &quot;por_nota_real&quot;: {
+      &quot;3&quot;: 9,
+      &quot;4&quot;: 20,
+      &quot;5&quot;: 9,
+      &quot;7&quot;: 14,
+      &quot;8&quot;: 9
+    },
+    &quot;pct_inesperadas_entre_outliers_iqr&quot;: 7.1,
+    &quot;pct_inesperadas_entre_nao_outliers&quot;: 4.0
+  },
+  &quot;medianas_grupos_inesperados&quot;: {
+    &quot;faixa alta (todos)&quot;: {
+      &quot;alcohol&quot;: 11.6,
+      &quot;volatile acidity&quot;: 0.37,
+      &quot;sulphates&quot;: 0.74,
+      &quot;citric acid&quot;: 0.4,
+      &quot;chlorides&quot;: 0.071,
+      &quot;total sulfur dioxide&quot;: 26.5,
+      &quot;density&quot;: 0.996,
+      &quot;n&quot;: 184
+    },
+    &quot;alta e ACIMA do esperado&quot;: {
+      &quot;alcohol&quot;: 10.5,
+      &quot;volatile acidity&quot;: 0.55,
+      &quot;sulphates&quot;: 0.68,
+      &quot;citric acid&quot;: 0.16,
+      &quot;chlorides&quot;: 0.08,
+      &quot;total sulfur dioxide&quot;: 21.0,
+      &quot;density&quot;: 0.997,
+      &quot;n&quot;: 23
+    },
+    &quot;faixa média (todos)&quot;: {
+      &quot;alcohol&quot;: 10.0,
+      &quot;volatile acidity&quot;: 0.535,
+      &quot;sulphates&quot;: 0.61,
+      &quot;citric acid&quot;: 0.24,
+      &quot;chlorides&quot;: 0.08,
+      &quot;total sulfur dioxide&quot;: 41.0,
+      &quot;density&quot;: 0.997,
+      &quot;n&quot;: 1112
+    },
+    &quot;baixa e ABAIXO do esperado&quot;: {
+      &quot;alcohol&quot;: 10.1,
+      &quot;volatile acidity&quot;: 0.61,
+      &quot;sulphates&quot;: 0.57,
+      &quot;citric acid&quot;: 0.2,
+      &quot;chlorides&quot;: 0.082,
+      &quot;total sulfur dioxide&quot;: 29.0,
+      &quot;density&quot;: 0.997,
+      &quot;n&quot;: 29
+    },
+    &quot;faixa baixa (todos)&quot;: {
+      &quot;alcohol&quot;: 10.0,
+      &quot;volatile acidity&quot;: 0.68,
+      &quot;sulphates&quot;: 0.56,
+      &quot;citric acid&quot;: 0.08,
+      &quot;chlorides&quot;: 0.08,
+      &quot;total sulfur dioxide&quot;: 26.0,
+      &quot;density&quot;: 0.997,
+      &quot;n&quot;: 63
+    }
+  },
+  &quot;exemplos_nota_acima_do_esperado&quot;: [
+    {
+      &quot;amostra&quot;: 383,
+      &quot;nota_real&quot;: 8,
+      &quot;nota_esperada_vizinhos&quot;: 5.8,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: false,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 9.8,
+        &quot;volatile acidity&quot;: 0.31,
+        &quot;sulphates&quot;: 0.82,
+        &quot;citric acid&quot;: 0.72,
+        &quot;chlorides&quot;: 0.072,
+        &quot;total sulfur dioxide&quot;: 29.0,
+        &quot;density&quot;: 0.999
+      }
+    },
+    {
+      &quot;amostra&quot;: 927,
+      &quot;nota_real&quot;: 8,
+      &quot;nota_esperada_vizinhos&quot;: 6.0,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: false,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 11.8,
+        &quot;volatile acidity&quot;: 0.26,
+        &quot;sulphates&quot;: 0.63,
+        &quot;citric acid&quot;: 0.54,
+        &quot;chlorides&quot;: 0.083,
+        &quot;total sulfur dioxide&quot;: 74.0,
+        &quot;density&quot;: 0.995
+      }
+    },
+    {
+      &quot;amostra&quot;: 6,
+      &quot;nota_real&quot;: 7,
+      &quot;nota_esperada_vizinhos&quot;: 5.1,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        6
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: false,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 10.0,
+        &quot;volatile acidity&quot;: 0.65,
+        &quot;sulphates&quot;: 0.47,
+        &quot;citric acid&quot;: 0.0,
+        &quot;chlorides&quot;: 0.065,
+        &quot;total sulfur dioxide&quot;: 21.0,
+        &quot;density&quot;: 0.995
+      }
+    },
+    {
+      &quot;amostra&quot;: 434,
+      &quot;nota_real&quot;: 8,
+      &quot;nota_esperada_vizinhos&quot;: 6.1,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: false,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 11.0,
+        &quot;volatile acidity&quot;: 0.35,
+        &quot;sulphates&quot;: 0.65,
+        &quot;citric acid&quot;: 0.53,
+        &quot;chlorides&quot;: 0.07,
+        &quot;total sulfur dioxide&quot;: 16.0,
+        &quot;density&quot;: 0.997
+      }
+    },
+    {
+      &quot;amostra&quot;: 554,
+      &quot;nota_real&quot;: 7,
+      &quot;nota_esperada_vizinhos&quot;: 5.1,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        6
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: true,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 10.2,
+        &quot;volatile acidity&quot;: 0.915,
+        &quot;sulphates&quot;: 0.65,
+        &quot;citric acid&quot;: 0.12,
+        &quot;chlorides&quot;: 0.143,
+        &quot;total sulfur dioxide&quot;: 23.0,
+        &quot;density&quot;: 0.996
+      }
+    }
+  ],
+  &quot;exemplos_nota_abaixo_do_esperado&quot;: [
+    {
+      &quot;amostra&quot;: 718,
+      &quot;nota_real&quot;: 3,
+      &quot;nota_esperada_vizinhos&quot;: 5.8,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        4,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: true,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 9.9,
+        &quot;volatile acidity&quot;: 0.44,
+        &quot;sulphates&quot;: 0.86,
+        &quot;citric acid&quot;: 0.42,
+        &quot;chlorides&quot;: 0.145,
+        &quot;total sulfur dioxide&quot;: 48.0,
+        &quot;density&quot;: 0.998
+      }
+    },
+    {
+      &quot;amostra&quot;: 1088,
+      &quot;nota_real&quot;: 4,
+      &quot;nota_esperada_vizinhos&quot;: 6.8,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        8
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: false,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 12.0,
+        &quot;volatile acidity&quot;: 0.4,
+        &quot;sulphates&quot;: 0.56,
+        &quot;citric acid&quot;: 0.4,
+        &quot;chlorides&quot;: 0.05,
+        &quot;total sulfur dioxide&quot;: 10.0,
+        &quot;density&quot;: 0.996
+      }
+    },
+    {
+      &quot;amostra&quot;: 450,
+      &quot;nota_real&quot;: 3,
+      &quot;nota_esperada_vizinhos&quot;: 5.7,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: true,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 8.4,
+        &quot;volatile acidity&quot;: 0.61,
+        &quot;sulphates&quot;: 0.63,
+        &quot;citric acid&quot;: 0.49,
+        &quot;chlorides&quot;: 0.2,
+        &quot;total sulfur dioxide&quot;: 16.0,
+        &quot;density&quot;: 0.999
+      }
+    },
+    {
+      &quot;amostra&quot;: 1165,
+      &quot;nota_real&quot;: 3,
+      &quot;nota_esperada_vizinhos&quot;: 5.4,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        4,
+        5,
+        5,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        7
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: true,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 9.8,
+        &quot;volatile acidity&quot;: 0.815,
+        &quot;sulphates&quot;: 0.51,
+        &quot;citric acid&quot;: 0.0,
+        &quot;chlorides&quot;: 0.267,
+        &quot;total sulfur dioxide&quot;: 29.0,
+        &quot;density&quot;: 0.995
+      }
+    },
+    {
+      &quot;amostra&quot;: 956,
+      &quot;nota_real&quot;: 4,
+      &quot;nota_esperada_vizinhos&quot;: 6.3,
+      &quot;notas_dos_10_vizinhos&quot;: [
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        7
+      ],
+      &quot;outlier_fisico_quimico_iqr&quot;: false,
+      &quot;atributos&quot;: {
+        &quot;alcohol&quot;: 11.5,
+        &quot;volatile acidity&quot;: 0.58,
+        &quot;sulphates&quot;: 0.62,
+        &quot;citric acid&quot;: 0.0,
+        &quot;chlorides&quot;: 0.096,
+        &quot;total sulfur dioxide&quot;: 13.0,
+        &quot;density&quot;: 0.996
+      }
+    }
+  ],
+  &quot;observacao_metodologica&quot;: &quot;a maioria das amostras tem nota 5 ou 6, o que puxa a nota esperada para o centro; notas extremas tendem a aparecer como inesperadas&quot;
+}</pre></details>
+  <details><summary>6.2 Ver o trecho de código da chamada à API</summary><pre>from openai import OpenAI          # a API do Groq é compatível com o SDK da OpenAI
+
+cliente = OpenAI(api_key=GROQ_API_KEY,             # lida do arquivo .env (não entregue)
+                 base_url=&quot;https://api.groq.com/openai/v1&quot;)
+completion = cliente.chat.completions.create(
+    model=MODELO,                                  # openai/gpt-oss-120b
+    temperature=0.2,
+    messages=[
+        {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: INSTRUCOES},   # contexto + limites + formato
+        {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: PROMPT_USUARIO}, # resumo JSON da mineração
+    ],
+)
+resposta_llm = completion.choices[0].message.content</pre></details>
+  <h3>6.3 Resposta da LLM</h3>
+  <div class="resposta"><h3>1. Principais associações</h3>
+<ul><li><strong>Correlação de Spearman com a nota</strong> (valor absoluto ≥ 0.15):</li><ul><li><em>Alcohol</em> = +0.488 (maior teor alcoólico tende a estar associado a notas mais altas).</li><li><em>Volatile acidity</em> = ‑0.387 (acidez volátil maior está associada a notas mais baixas).</li><li><em>Sulphates</em> = +0.381 (maior teor de sulfatos acompanha notas mais altas).</li><li><em>Citric acid</em> = +0.219, <em>Chlorides</em> = ‑0.204, <em>Total sulfur dioxide</em> = ‑0.197, <em>Density</em> = ‑0.184.</li></ul><li>Os atributos acima foram os <strong>selecionados</strong> para a modelagem (7 variáveis).</li></ul>
+<h3>2. Perfil dos vinhos mais bem e mais mal avaliados</h3>
+<div class='tabela-wrap'><table><thead><tr><th>Faixa</th><th>Alcohol</th><th>Volatile acidity</th><th>Sulphates</th><th>Citric acid</th><th>Chlorides</th><th>Total SO₂</th><th>Density</th></tr></thead><tbody><tr><td><strong>Alta (nota 7‑8, n = 184)</strong></td><td>11.6</td><td>0.37</td><td>0.74</td><td>0.40</td><td>0.071</td><td>26.5</td><td>0.996</td></tr><tr><td><strong>Baixa (nota 3‑4, n = 63)</strong></td><td>10.0</td><td>0.68</td><td>0.56</td><td>0.08</td><td>0.08</td><td>26.0</td><td>0.997</td></tr></tbody></table></div>
+<ul><li>Vinhos de alta qualidade apresentam <strong>mais álcool e sulfatos</strong>, <strong>menor acidez volátil</strong>, <strong>menor densidade</strong> e <strong>menor cloreto</strong> que os de baixa qualidade.</li><li>A diferença de citric acid é notável (0.40 vs 0.08), indicando maior presença em vinhos bem avaliados.</li></ul>
+<h3>3. Avaliações inesperadas (exemplos)</h3>
+<h4>Acima do esperado (23 casos)</h4>
+<ul><li><strong>Exemplo 383</strong>: nota 8 vs esperado 5.8; atributos: álcool 9.8 (abaixo da mediana alta), sulfatos 0.82 (acima da mediana alta), citric 0.72 (muito acima). Não é outlier IQR.</li><li><strong>Exemplo 927</strong>: nota 8 vs esperado 6.0; álcool 11.8 (acima da mediana alta), sulfatos 0.63 (próximo à mediana alta), total SO₂ 74 (acima da mediana alta). Não outlier.</li><li><strong>Exemplo 6</strong>: nota 7 vs esperado 5.1; álcool 10.0 (mediana média), sulfatos 0.47 (abaixo da mediana alta), citric 0.0 (baixo). Não outlier.</li><li><strong>Exemplo 434</strong>: nota 8 vs esperado 6.1; álcool 11.0, sulfatos 0.65, citric 0.53. Não outlier.</li><li><strong>Exemplo 554</strong>: nota 7 vs esperado 5.1; álcool 10.2, volatile 0.915 (alto), sulfatos 0.65, cloreto 0.143 (alto). <strong>É outlier IQR</strong>.</li></ul>
+<h4>Abaixo do esperado (38 casos)</h4>
+<ul><li><strong>Exemplo 718</strong>: nota 3 vs esperado 5.8; álcool 9.9, sulfatos 0.86 (alto), citric 0.42, cloreto 0.145 (alto). <strong>Outlier IQR</strong>.</li><li><strong>Exemplo 1088</strong>: nota 4 vs esperado 6.8; álcool 12.0 (alto), sulfatos 0.56 (mediano), total SO₂ 10 (baixo). Não outlier.</li><li><strong>Exemplo 450</strong>: nota 3 vs esperado 5.7; álcool 8.4 (baixo), sulfatos 0.63, cloreto 0.20 (alto). <strong>Outlier IQR</strong>.</li><li><strong>Exemplo 1165</strong>: nota 3 vs esperado 5.4; álcool 9.8, volatile 0.815 (alto), cloreto 0.267 (alto). <strong>Outlier IQR</strong>.</li><li><strong>Exemplo 956</strong>: nota 4 vs esperado 6.3; álcool 11.5, sulfatos 0.62, total SO₂ 13 (baixo). Não outlier.</li></ul>
+<p>Os casos acima do esperado costumam apresentar <strong>sulfatos elevados</strong> e, em alguns, <strong>citric acid</strong> alto, enquanto os abaixo do esperado frequentemente têm <strong>volatile acidity</strong> ou <strong>chlorides</strong> elevados e, em alguns, álcool abaixo da mediana alta.</p>
+<h3>4. Outliers físico‑químicos x avaliações inesperadas</h3>
+<ul><li><strong>Outliers IQR</strong>: 198 amostras (mantidas).</li><li><strong>% de avaliações inesperadas entre outliers IQR</strong>: 7.1 % (≈ 14 das 198).</li><li><strong>% de avaliações inesperadas entre não‑outliers</strong>: 4.0 % (≈ 47 das 1161).</li><li>Portanto, avaliações inesperadas são quase <strong>dobro</strong> da taxa observada em amostras que não são outliers, sugerindo alguma relação entre medições atípicas e divergência de nota.</li></ul>
+<h3>5. Hipóteses interpretativas</h3>
+<ul><li><strong>Hipótese 1</strong> – Vinhos com maior teor alcoólico e sulfatos tendem a receber notas mais altas porque esses compostos podem intensificar percepção de corpo e aroma.</li><li><strong>Hipótese 2</strong> – Elevada acidez volátil e cloretos podem reduzir a percepção de qualidade, refletindo nas notas mais baixas.</li><li><strong>Hipótese 3</strong> – Algumas amostras com atributos “normais” (não outliers) ainda recebem notas inesperadamente altas ou baixas, possivelmente devido a fatores não capturados pelos 7 atributos (ex.: perfil aromático, técnicas de vinificação).</li><li><strong>Hipótese 4</strong> – Outliers IQR podem representar vinhos com características extremas que desafiam a expectativa baseada nos vizinhos, gerando maior frequência de avaliações inesperadas.</li></ul>
+<h3>6. Limitações da análise</h3>
+<ul><li>Correlações de Spearman são <strong>associativas</strong>, não indicam causalidade.</li><li>Apenas 7 atributos foram considerados; outras 4 medidas do dataset foram excluídas.</li><li>O método de nota esperada usa distância euclidiana sobre atributos transformados; escolhas de log e padronização podem influenciar o cálculo.</li><li>A definição de “inesperado” (diferença ≥ 1.5) é arbitrária e pode rotular como inesperado casos que simplesmente refletem variabilidade natural.</li><li>Outliers foram <strong>mantidos</strong>, o que pode inflar a taxa de avaliações inesperadas.</li></ul>
+<h3>7. Conclusão</h3>
+<p>As notas de qualidade estão mais associadas a álcool, sulfatos e citric acid positivos e a volatile acidity, chlorides e total SO₂ negativos. Vinhos de alta qualidade apresentam perfis químicos mais “fortes” nesses sentidos. Avaliações inesperadas ocorrem com maior frequência entre outliers IQR, indicando que medições atípicas podem levar a divergências de percepção. As hipóteses levantadas precisam de validação com dados adicionais e análise multivariada.</p></div>
+</section>
+
+<section id="etapa7">
+  <div class="etapa">Etapa 7 · A última palavra é do aluno</div>
+  <h2>Conclusão do aluno</h2>
+  <h3>7.1 Conferência da resposta com os dados</h3>
+  <div class="card">
+    <div class="check"><div class="icone ok">✓</div><div><strong>Números reproduzidos corretamente.</strong> Correlações, medianas, contagens e atributos dos exemplos conferem. Os únicos números fora do resumo (47, 1161) foram calculados a partir dos percentuais e estão corretos.</div></div>
+    <div class="check"><div class="icone no">✕</div><div><strong>"Os casos abaixo do esperado têm acidez volátil ou cloretos elevados."</strong> Isso não se sustenta. A mediana de acidez volátil desses casos é 0,525, igual à da faixa média, e só 24% passam da mediana da faixa baixa. Os cloretos (0,081) são iguais aos do conjunto (0,079).</div></div>
+    <div class="check"><div class="icone parcial">~</div><div><strong>"Os casos acima do esperado costumam ter sulfatos elevados."</strong> Só em parte: a mediana é 0,68, acima da geral (0,62) mas abaixo da faixa alta, e só 30% passam da mediana da faixa alta. A LLM generalizou a partir de 5 exemplos.</div></div>
+    <div class="check"><div class="icone no">✕</div><div><strong>Omitiu a observação metodológica enviada:</strong> o desbalanceamento faz notas extremas parecerem inesperadas. É o fator mais importante para interpretar esses casos.</div></div>
+    <div class="check"><div class="icone no">✕</div><div><strong>Ênfase enganosa sobre outliers.</strong> A LLM destacou a taxa maior entre outliers (7,1% × 4,0%), mas não disse que <strong>77%</strong> das notas inesperadas estão em vinhos sem outlier. A diferença de taxa se baseia em só 14 casos.</div></div>
+    <div class="check"><div class="icone no">✕</div><div><strong>Linguagem causal na conclusão</strong> ("medições atípicas podem <em>levar a</em> divergências"), o que o prompt proibia.</div></div>
+    <div class="check"><div class="icone parcial">~</div><div><strong>SO₂ total tratado como associação negativa simples.</strong> As medianas por nota (3: 15, 4: 26, 5: 49, 6: 35, 7: 27, 8: 24) mostram uma relação não monotônica: o valor é maior nas notas médias, e as faixas alta e baixa são praticamente iguais.</div></div>
+  </div>
+  <h3>7.2 As perguntas do professor</h3>
+  <div class="grid2 pergs">
+    <div class="card"><h4>1. Descreveu corretamente os valores e padrões? <span class="selo parcial">em parte</span></h4><p>Os valores, sim. Os padrões, não totalmente: generalizou o perfil dos casos inesperados a partir de poucos exemplos e ignorou a tabela de medianas dos grupos.</p></div>
+    <div class="card"><h4>2. Afirmou algo fora do resumo? <span class="selo ok">pouco</span></h4><p>Dois números derivados, corretos. As hipóteses 1 e 2 trazem conhecimento externo, aceitável porque estão marcadas como hipóteses.</p></div>
+    <div class="card"><h4>3. É coerente com o contexto? <span class="selo parcial">em parte</span></h4><p>Omitiu o efeito do desbalanceamento, inverteu a ênfase sobre os outliers e usou linguagem causal.</p></div>
+    <div class="card"><h4>4. Há outra explicação?</h4><p>Sim: o efeito do método e do desbalanceamento; variáveis não medidas (aroma, casta, safra, vinificação); a subjetividade da nota; e o acaso, já que a diferença entre outliers vem de só 14 casos.</p></div>
+  </div>
+  <h3>7.3 Conclusão</h3>
+  <div class="card"><h4>Atributos associados à qualidade</h4><p>O teor alcoólico tem a maior associação positiva com a nota (ρ = +0,49), seguido da acidez volátil (ρ = -0,39) e dos sulfatos (ρ = +0,38). Açúcar residual, pH, SO₂ livre e acidez fixa praticamente não se relacionam com a nota. As faixas se sobrepõem bastante.</p></div>
+  <div class="card"><h4>Notas diferentes das esperadas</h4><p>A nota dos 10 vizinhos mais parecidos aproxima bem a nota real. Ainda assim, 61 vinhos fogem do padrão por pelo menos 1,5 ponto, e 38 deles de forma robusta. São principalmente vinhos de nota extrema com perfil parecido com o de vinhos medianos.</p></div>
+  <div class="card"><h4>Engenharia de atributos</h4><p>A proporção de SO₂ livre se associa à nota (ρ ≈ +0,22) bem mais do que o SO₂ livre sozinho (ρ ≈ −0,06): a forma como o enxofre está distribuído parece mais relacionada à qualidade do que a quantidade isolada.</p></div>
+  <div class="card"><h4>Outlier ≠ avaliação inesperada</h4><p>77% das notas inesperadas ocorrem em vinhos sem medições atípicas, e a maioria dos outliers tem nota coerente com os vizinhos. Isso vale para os três métodos: Z-Score, IQR e Isolation Forest.</p></div>
+  <div class="card"><h4>Papel da LLM</h4><p>Útil para organizar e redigir os achados, mas a conclusão dela não pôde ser aceita sem correções. A conclusão final é sustentada pelos resultados do Python.</p></div>
+  <h3>7.4 Limitações</h3>
+  <ul>
+    <li>A nota é subjetiva: é a mediana de poucos avaliadores.</li>
+    <li>O dataset não mede aroma, casta, safra nem preço.</li>
+    <li>As classes são desbalanceadas, o que puxa a nota esperada para 5–6.</li>
+    <li>O limiar de 1,5, k = 10 e <code>contamination = 0.05</code> são escolhas do aluno; as duas primeiras foram testadas na análise de sensibilidade.</li>
+    <li>Possível melhoria: incluir a proporção de SO₂ livre (atributo criado) no cálculo de distância.</li>
+    <li>Os resultados são <strong>associações, não causa e efeito</strong>. Uma nota inesperada <strong>não</strong> significa avaliação errada.</li>
+  </ul>
+</section>
+
+<section id="entregas">
+  <div class="etapa">Checklist do professor</div>
+  <h2>Entregas</h2>
+  <div class="tabela-wrap"><table><thead><tr><th>#</th><th style="text-align:left">Entrega exigida</th><th style="text-align:left">Onde está</th></tr></thead><tbody>
+    <tr><td>1</td><td style="text-align:left">Código Python organizado</td><td style="text-align:left"><code>notebooks/wine_quality_mineracao.ipynb</code></td></tr>
+    <tr><td>2</td><td style="text-align:left">Dataset ou link</td><td style="text-align:left"><code>data/winequality-red.csv</code> + links da Etapa 1</td></tr>
+    <tr><td>3</td><td style="text-align:left">Resultados da análise</td><td style="text-align:left">Etapas 3 a 5 · <code>outputs/principais_achados.csv</code> · <code>outputs/figuras/</code></td></tr>
+    <tr><td>4</td><td style="text-align:left">Prompt + resposta da LLM</td><td style="text-align:left">Etapa 6 · <code>outputs/prompt_enviado.txt</code> · <code>outputs/resposta_llm.md</code></td></tr>
+    <tr><td>5</td><td style="text-align:left">Conclusão crítica</td><td style="text-align:left">Etapa 7</td></tr>
+  </tbody></table></div>
+  <p class="muted">A chave de API não é entregue: ela fica no arquivo <code>.env</code>, que é ignorado.</p>
+</section>
+
+<footer>Gerado por <code>site/gerar_site.py</code> a partir dos resultados do notebook <code>notebooks/wine_quality_mineracao.ipynb</code>. Dados: Cortez, P. et al. (2009), Wine Quality, UCI ML Repository, DOI 10.24432/C56S3T.</footer>
+</main>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script id="dados" type="application/json">{"d": {"modelo_llm": "openai/gpt-oss-120b", "qualidade_dados": {"ausentes": 0, "duplicatas": 240, "conflitos": 0, "valores negativos": 0, "pH fora de [0, 14]": 0, "SO2 livre > SO2 total": 0, "nota fora de [0, 10]": 0}, "distribuicao_notas": {"3": 10, "4": 53, "5": 577, "6": 535, "7": 167, "8": 17}, "correlacoes": {"columns": ["spearman", "pearson"], "index": ["alcohol", "volatile acidity", "sulphates", "citric acid", "chlorides", "total sulfur dioxide", "density", "fixed acidity", "free sulfur dioxide", "pH", "residual sugar"], "data": [[0.488, 0.48], [-0.387, -0.395], [0.381, 0.249], [0.219, 0.228], [-0.204, -0.131], [-0.197, -0.178], [-0.184, -0.184], [0.112, 0.119], [-0.059, -0.05], [-0.043, -0.055], [0.026, 0.014]]}, "medianas_faixa": {"columns": ["baixa", "media", "alta", "variação alta vs baixa (%)"], "index": ["fixed acidity", "volatile acidity", "citric acid", "residual sugar", "chlorides", "free sulfur dioxide", "total sulfur dioxide", "density", "pH", "sulphates", "alcohol"], "data": [[7.5, 7.8, 8.7, 16.0], [0.68, 0.535, 0.37, -45.6], [0.08, 0.24, 0.4, 400.0], [2.1, 2.2, 2.3, 9.5], [0.08, 0.08, 0.072, -10.6], [9.0, 15.0, 11.0, 22.2], [26.0, 41.0, 26.5, 1.9], [0.997, 0.997, 0.996, -0.1], [3.38, 3.31, 3.27, -3.3], [0.56, 0.61, 0.74, 32.1], [10.0, 10.0, 11.6, 16.0]]}, "selecionados": ["alcohol", "volatile acidity", "sulphates", "citric acid", "chlorides", "total sulfur dioxide", "density"], "descartados": ["fixed acidity", "residual sugar", "free sulfur dioxide", "pH"], "assimetricos_log": ["sulphates", "chlorides", "total sulfur dioxide"], "outliers_por_atributo": {"columns": ["Z-Score (|z|>3)", "IQR (1,5·IQR)"], "index": ["alcohol", "volatile acidity", "sulphates", "citric acid", "chlorides", "total sulfur dioxide", "density"], "data": [[7, 12], [9, 19], [21, 55], [1, 1], [27, 87], [12, 45], [13, 35]]}, "outliers_linhas": {"z": 77, "iqr": 198, "ambos": 77, "iforest": 68, "iforest_e_iqr": 55, "so_iforest": 13}, "engenharia": {"columns": ["spearman com a nota", "maior |spearman| entre seus atributos de origem", "|spearman| com o atributo de origem mais parecido"], "index": ["acidez_total", "prop_so2_livre", "so2_ligado", "alcool_por_densidade"], "data": [[0.086, 0.387, 0.994], [0.224, 0.197, 0.355], [-0.231, 0.197, 0.939], [0.485, 0.488, 0.999]]}, "cruz_metodos": {"columns": ["outliers", "outliers com nota inesperada", "% inesperadas entre outliers", "% inesperadas entre não outliers"], "index": ["Z-Score", "IQR", "Isolation Forest"], "data": [[77.0, 5.0, 6.5, 4.4], [198.0, 14.0, 7.1, 4.0], [68.0, 6.0, 8.8, 4.3]]}, "distancia_manual": {"a": 383, "b": 174, "valor": 1.0853, "passos": {"columns": ["vinho 383 (padronizado)", "vinho 174 (padronizado)", "diferença", "diferença²"], "index": ["alcohol", "volatile acidity", "sulphates", "citric acid", "chlorides", "total sulfur dioxide", "density"], "data": [[-0.5846, -0.3072, -0.2773, 0.0769], [-1.1996, -1.2542, 0.0547, 0.003], [1.0985, 1.8481, -0.7496, 0.5619], [2.2903, 1.6764, 0.6139, 0.3769], [-0.3817, -0.596, 0.2143, 0.0459], [-0.3335, -0.434, 0.1005, 0.0101], [1.0657, 0.7446, 0.3212, 0.1031]]}}, "matriz5": {"columns": [383, 174, 718, 6, 1088], "index": [383, 174, 718, 6, 1088], "data": [[0.0, 1.085, 2.793, 5.323, 4.003], [1.085, 0.0, 2.776, 5.214, 3.854], [2.793, 2.776, 0.0, 4.923, 4.942], [5.323, 5.214, 4.923, 0.0, 3.479], [4.003, 3.854, 4.942, 3.479, 0.0]]}, "validacao": {"mae_vizinhos": 0.517, "mae_ingenuo": 0.694}, "sensibilidade": {"columns": ["MAE", "inesperadas"], "index": [5, 10, 15], "data": [[0.532, 56.0], [0.517, 61.0], [0.515, 50.0]]}, "robustos": 38, "inesperadas_por_nota": {"columns": ["esperada", "inesperada"], "index": [3, 4, 5, 6, 7, 8], "data": [[1, 9], [33, 20], [568, 9], [535, 0], [153, 14], [8, 9]]}, "cruz_outlier": {"out_inesp": 14, "out_ok": 184, "nao_out_inesp": 47, "nao_out_ok": 1114}, "perfil_grupos": {"columns": ["faixa alta (todos)", "alta e ACIMA do esperado", "faixa média (todos)", "baixa e ABAIXO do esperado", "faixa baixa (todos)"], "index": ["alcohol", "volatile acidity", "sulphates", "citric acid", "chlorides", "total sulfur dioxide", "density", "n amostras"], "data": [[11.6, 10.5, 10.0, 10.1, 10.0], [0.37, 0.55, 0.535, 0.61, 0.68], [0.74, 0.68, 0.61, 0.57, 0.56], [0.4, 0.16, 0.24, 0.2, 0.08], [0.072, 0.08, 0.08, 0.082, 0.08], [26.5, 21.0, 41.0, 29.0, 26.0], [0.996, 0.997, 0.997, 0.996, 0.997], [184.0, 23.0, 1112.0, 29.0, 63.0]]}, "casos_acima": {"columns": ["alcohol", "volatile acidity", "sulphates", "citric acid", "chlorides", "total sulfur dioxide", "density", "quality", "nota_esperada", "divergencia", "estavel", "outlier_iqr"], "index": [383, 927, 6, 434, 554, 774, 558, 1243], "data": [[9.8, 0.31, 0.82, 0.72, 0.072, 29.0, 0.999, 8, 5.8, 2.2, true, false], [11.8, 0.26, 0.63, 0.54, 0.083, 74.0, 0.995, 8, 6.0, 2.0, true, false], [10.0, 0.65, 0.47, 0.0, 0.065, 21.0, 0.995, 7, 5.1, 1.9, true, false], [11.0, 0.35, 0.65, 0.53, 0.07, 16.0, 0.997, 8, 6.1, 1.9, true, false], [10.2, 0.915, 0.65, 0.12, 0.143, 23.0, 0.996, 7, 5.1, 1.9, true, true], [10.8, 0.59, 0.59, 0.06, 0.06, 18.0, 0.996, 7, 5.2, 1.8, true, false], [10.1, 0.64, 0.69, 0.1, 0.115, 11.0, 0.998, 7, 5.3, 1.7, true, false], [10.0, 0.48, 0.65, 0.32, 0.062, 54.0, 0.997, 7, 5.4, 1.6, true, false]]}, "casos_abaixo": {"columns": ["alcohol", "volatile acidity", "sulphates", "citric acid", "chlorides", "total sulfur dioxide", "density", "quality", "nota_esperada", "divergencia", "estavel", "outlier_iqr"], "index": [718, 1088, 450, 1165, 956, 703, 1276, 400], "data": [[9.9, 0.44, 0.86, 0.42, 0.145, 48.0, 0.998, 3, 5.8, -2.8, true, true], [12.0, 0.4, 0.56, 0.4, 0.05, 10.0, 0.996, 4, 6.8, -2.8, true, false], [8.4, 0.61, 0.63, 0.49, 0.2, 16.0, 0.999, 3, 5.7, -2.7, true, true], [9.8, 0.815, 0.51, 0.0, 0.267, 29.0, 0.995, 3, 5.4, -2.4, true, true], [11.5, 0.58, 0.62, 0.0, 0.096, 13.0, 0.996, 4, 6.3, -2.3, true, false], [11.4, 0.39, 0.58, 0.24, 0.102, 7.0, 0.995, 4, 6.2, -2.2, true, false], [9.95, 0.76, 0.63, 0.02, 0.078, 12.0, 0.996, 3, 5.2, -2.2, true, false], [9.0, 0.58, 0.57, 0.66, 0.074, 47.0, 1.001, 3, 5.1, -2.1, true, false]]}, "pontos": [[0, 9.4, 0.7, 0.56, 5, 5.0, 0.0, false, false], [1, 9.8, 0.88, 0.68, 5, 5.2, -0.2, false, false], [2, 9.8, 0.76, 0.65, 5, 5.3, -0.3, false, false], [3, 9.8, 0.28, 0.58, 6, 5.3, 0.7, false, false], [4, 9.4, 0.66, 0.56, 5, 5.0, 0.0, false, false], [5, 9.4, 0.6, 0.46, 5, 5.0, 0.0, false, false], [6, 10.0, 0.65, 0.47, 7, 5.1, 1.9, true, false], [7, 9.5, 0.58, 0.57, 7, 5.5, 1.5, true, false], [8, 10.5, 0.5, 0.8, 5, 5.3, -0.3, false, false], [9, 9.2, 0.58, 0.54, 5, 5.2, -0.2, false, false], [10, 9.9, 0.615, 0.52, 5, 5.1, -0.1, false, false], [11, 9.1, 0.61, 1.56, 5, 5.2, -0.2, false, true], [12, 9.2, 0.62, 0.88, 5, 5.2, -0.2, false, true], [13, 9.2, 0.62, 0.93, 5, 5.0, 0.0, false, true], [14, 10.5, 0.28, 0.75, 7, 5.5, 1.5, true, false], [15, 9.3, 0.56, 1.28, 5, 5.2, -0.2, false, true], [16, 9.0, 0.59, 0.5, 4, 5.2, -1.2, false, false], [17, 9.2, 0.32, 1.08, 6, 5.2, 0.8, false, true], [18, 9.4, 0.22, 0.53, 6, 5.4, 0.6, false, false], [19, 9.7, 0.39, 0.65, 5, 5.6, -0.6, false, false], [20, 9.5, 0.43, 0.91, 5, 5.6, -0.6, false, false], [21, 9.4, 0.49, 0.53, 5, 5.1, -0.1, false, false], [22, 9.7, 0.4, 0.63, 6, 5.4, 0.6, false, false], [23, 9.3, 0.39, 0.56, 5, 5.4, -0.4, false, false], [24, 9.5, 0.41, 0.59, 5, 5.5, -0.5, false, false], [25, 9.4, 0.71, 0.55, 5, 5.0, 0.0, false, false], [26, 9.8, 0.645, 0.59, 6, 5.5, 0.5, false, false], [27, 10.1, 0.675, 0.54, 5, 5.3, -0.3, false, false], [28, 10.6, 0.685, 0.57, 6, 5.4, 0.6, false, false], [29, 9.8, 0.655, 0.66, 5, 5.5, -0.5, false, false], [30, 9.4, 0.605, 0.52, 6, 5.2, 0.8, false, false], [31, 9.2, 0.32, 0.55, 5, 5.7, -0.7, false, false], [32, 9.6, 0.645, 0.55, 6, 4.9, 1.1, false, false], [33, 10.8, 0.6, 0.6, 6, 5.7, 0.3, false, false], [34, 9.7, 0.38, 0.73, 7, 5.6, 1.4, false, false], [35, 9.8, 1.13, 0.48, 4, 4.8, -0.8, false, true], [36, 10.5, 0.45, 0.83, 5, 5.6, -0.6, false, false], [37, 9.3, 0.61, 0.51, 4, 5.1, -1.1, false, false], [38, 10.5, 0.49, 0.9, 6, 5.6, 0.4, false, true], [39, 10.3, 0.66, 1.2, 5, 6.0, -1.0, false, true], [40, 9.5, 0.67, 0.52, 5, 5.1, -0.1, false, false], [41, 13.1, 0.52, 0.56, 4, 5.9, -1.9, true, false], [42, 9.2, 0.935, 0.73, 5, 5.0, 0.0, false, false], [43, 9.5, 0.29, 0.58, 5, 5.4, -0.4, false, false], [44, 9.2, 0.4, 0.56, 5, 5.3, -0.3, false, false], [45, 9.2, 0.31, 0.58, 5, 5.6, -0.6, false, false], [46, 9.2, 0.66, 0.74, 5, 5.4, -0.4, false, false], [47, 9.4, 0.52, 0.63, 6, 5.5, 0.5, false, false], [48, 9.4, 0.5, 0.64, 6, 5.7, 0.3, false, false], [49, 9.4, 0.38, 0.56, 5, 5.2, -0.2, false, false], [50, 10.2, 0.51, 0.63, 6, 5.5, 0.5, false, false], [51, 9.5, 0.62, 0.53, 5, 5.2, -0.2, false, false], [52, 9.6, 0.42, 0.63, 5, 5.9, -0.9, false, false], [53, 9.4, 0.63, 0.77, 5, 5.1, -0.1, false, false], [54, 10.0, 0.59, 0.59, 5, 5.4, -0.4, false, false], [55, 9.4, 0.39, 0.54, 6, 5.5, 0.5, false, false], [56, 9.2, 0.4, 0.64, 5, 5.1, -0.1, false, false], [57, 9.3, 0.69, 0.71, 5, 5.0, 0.0, false, false], [58, 9.5, 0.52, 0.62, 7, 5.4, 1.6, true, false], [59, 9.8, 0.735, 0.57, 5, 5.1, -0.1, false, false], [60, 10.9, 0.725, 0.39, 5, 4.9, 0.1, false, false], [61, 9.6, 0.52, 0.58, 5, 5.6, -0.6, false, false], [62, 10.7, 0.705, 0.58, 5, 5.6, -0.6, false, false], [63, 10.7, 0.32, 0.79, 5, 6.1, -1.1, false, false], [64, 10.5, 0.705, 0.95, 6, 5.4, 0.6, false, false], [65, 9.5, 0.63, 0.54, 6, 5.5, 0.5, false, false], [66, 9.5, 0.67, 0.48, 5, 5.1, -0.1, false, false], [67, 9.5, 0.69, 0.48, 5, 5.2, -0.2, false, false], [68, 9.2, 0.675, 0.53, 4, 5.1, -1.1, false, false], [69, 9.6, 0.32, 0.82, 5, 5.9, -0.9, false, false], [70, 10.5, 0.41, 0.66, 5, 5.9, -0.9, false, false], [71, 10.7, 0.785, 0.55, 6, 5.6, 0.4, false, false], [72, 10.1, 0.75, 0.52, 5, 5.2, -0.2, false, false], [73, 9.1, 0.625, 1.12, 4, 5.2, -1.2, false, true], [74, 9.2, 0.45, 0.56, 5, 5.3, -0.3, false, false], [75, 9.4, 0.43, 1.28, 5, 5.4, -0.4, false, true], [76, 9.1, 0.5, 0.57, 5, 5.0, 0.0, false, false], [77, 9.4, 0.67, 1.14, 5, 5.1, -0.1, false, true], [78, 10.3, 0.3, 0.78, 6, 6.2, -0.2, false, false], [79, 10.1, 0.55, 0.59, 5, 5.6, -0.6, false, false], [80, 9.9, 0.49, 1.95, 6, 5.2, 0.8, false, true], [81, 9.6, 0.49, 0.64, 5, 5.8, -0.8, false, false], [82, 9.5, 0.39, 1.22, 5, 5.4, -0.4, false, true], [83, 9.0, 0.62, 0.53, 5, 5.2, -0.2, false, false], [84, 9.5, 0.52, 0.54, 5, 5.1, -0.1, false, true], [85, 9.8, 0.49, 1.98, 5, 5.3, -0.3, false, true], [86, 10.5, 1.02, 0.48, 4, 5.3, -1.3, false, true], [87, 12.9, 0.6, 0.6, 6, 5.9, 0.1, false, false], [88, 10.7, 0.775, 0.56, 5, 5.5, -0.5, false, false], [89, 9.2, 0.5, 0.63, 5, 5.5, -0.5, false, false], [90, 9.8, 0.9, 0.56, 5, 4.4, 0.6, false, false], [91, 9.0, 0.545, 0.59, 6, 5.4, 0.6, false, false], [92, 10.2, 0.61, 0.61, 6, 5.4, 0.6, false, false], [93, 10.4, 0.5, 0.56, 6, 5.5, 0.5, false, false], [94, 9.2, 0.575, 0.51, 5, 5.3, -0.3, false, false], [95, 9.4, 0.49, 0.48, 5, 5.3, -0.3, false, false], [96, 9.3, 0.41, 1.31, 5, 5.4, -0.4, false, true], [97, 9.3, 0.63, 0.79, 5, 5.5, -0.5, false, false], [98, 9.6, 0.33, 0.8, 6, 5.7, 0.3, false, false], [99, 9.3, 0.785, 0.69, 5, 5.0, 0.0, false, true], [100, 9.5, 0.56, 0.93, 5, 5.3, -0.3, false, false], [101, 9.8, 0.62, 0.66, 5, 5.3, -0.3, false, false], [102, 9.8, 0.6, 0.66, 5, 5.4, -0.4, false, false], [103, 9.7, 0.31, 0.67, 6, 5.8, 0.2, false, false], [104, 10.5, 0.4, 0.63, 6, 5.6, 0.4, false, false], [105, 10.0, 0.54, 0.61, 6, 5.4, 0.6, false, false], [106, 9.4, 0.56, 0.5, 6, 5.3, 0.7, false, false], [107, 10.9, 0.55, 0.6, 6, 5.6, 0.4, false, false], [108, 9.2, 0.69, 0.54, 6, 5.2, 0.8, false, false], [109, 9.0, 1.07, 0.57, 5, 5.3, -0.3, false, true], [110, 9.2, 0.695, 0.52, 5, 5.0, 0.0, false, false], [111, 9.5, 0.71, 0.53, 5, 5.0, 0.0, false, false], [112, 9.5, 0.5, 0.48, 5, 5.2, -0.2, false, false], [113, 9.4, 0.62, 0.7, 5, 5.3, -0.3, false, true], [114, 10.9, 1.33, 0.49, 5, 4.3, 0.7, false, true], [115, 10.9, 1.33, 0.48, 5, 4.3, 0.7, false, true], [116, 10.5, 0.59, 0.92, 7, 5.8, 1.2, false, false], [117, 9.4, 0.38, 0.57, 5, 5.4, -0.4, false, false], [118, 9.4, 0.745, 0.66, 5, 5.0, 0.0, false, true], [119, 13.0, 0.5, 0.63, 5, 6.2, -1.2, false, false], [120, 9.8, 0.5, 0.58, 6, 5.6, 0.4, false, false], [121, 9.9, 1.04, 0.55, 6, 4.8, 1.2, false, true], [122, 9.6, 0.745, 0.82, 5, 5.2, -0.2, false, false], [123, 9.5, 0.715, 0.77, 5, 5.3, -0.3, false, false], [124, 9.2, 0.415, 0.64, 5, 5.4, -0.4, false, false], [125, 9.5, 0.56, 0.54, 5, 5.4, -0.4, false, false], [126, 9.5, 0.56, 0.54, 5, 5.4, -0.4, false, false], [127, 14.0, 0.34, 0.79, 6, 6.9, -0.9, false, true], [128, 9.4, 0.39, 0.58, 5, 5.5, -0.5, false, false], [129, 9.4, 0.67, 0.62, 5, 5.0, 0.0, false, true], [130, 10.0, 0.68, 0.52, 5, 5.2, -0.2, false, false], [131, 9.3, 0.49, 0.8, 5, 5.2, -0.2, false, true], [132, 10.2, 0.49, 0.58, 6, 5.6, 0.4, false, false], [133, 10.5, 0.4, 0.61, 6, 5.6, 0.4, false, false], [134, 10.3, 0.33, 0.53, 6, 5.9, 0.1, false, false], [135, 9.4, 0.52, 2.0, 4, 5.4, -1.4, false, true], [136, 10.1, 0.6, 0.54, 5, 5.2, -0.2, false, false], [137, 10.5, 0.43, 0.72, 5, 5.2, -0.2, false, true], [138, 10.5, 0.43, 0.71, 5, 5.2, -0.2, false, true], [139, 9.3, 0.68, 0.5, 5, 5.3, -0.3, false, false], [140, 9.3, 0.6, 0.57, 6, 5.3, 0.7, false, false], [141, 9.6, 0.95, 0.56, 5, 5.0, 0.0, false, false], [142, 9.2, 0.68, 1.08, 4, 5.7, -1.7, true, true], [143, 10.0, 0.53, 0.56, 6, 5.6, 0.4, false, false], [144, 9.4, 0.6, 0.49, 5, 5.1, -0.1, false, false], [145, 9.4, 0.59, 0.49, 5, 5.1, -0.1, false, false], [146, 9.5, 0.63, 0.62, 5, 5.1, -0.1, false, false], [147, 10.2, 0.64, 0.52, 5, 5.1, -0.1, false, false], [148, 9.0, 0.55, 0.48, 4, 5.3, -1.3, false, false], [149, 10.4, 0.63, 0.55, 6, 5.7, 0.3, false, false], [150, 9.5, 0.705, 1.59, 5, 5.2, -0.2, false, true], [151, 9.1, 0.885, 0.33, 4, 4.8, -0.8, false, false], [152, 9.2, 0.42, 0.61, 6, 5.2, 0.8, false, false], [153, 11.5, 0.62, 0.57, 6, 5.7, 0.3, false, false], [154, 9.5, 0.38, 0.47, 5, 5.5, -0.5, false, false], [155, 9.5, 0.5, 0.78, 5, 5.5, -0.5, false, false], [156, 10.5, 0.52, 0.61, 6, 5.6, 0.4, false, false], [157, 9.6, 0.805, 0.56, 5, 4.9, 0.1, false, false], [158, 9.5, 0.61, 0.59, 5, 5.2, -0.2, false, false], [159, 9.3, 0.61, 1.02, 5, 5.2, -0.2, false, true], [160, 9.3, 0.73, 0.52, 5, 5.0, 0.0, false, false], [161, 9.3, 0.61, 0.58, 5, 5.3, -0.3, false, false], [162, 9.3, 0.62, 0.58, 6, 5.2, 0.8, false, false], [163, 9.7, 0.31, 0.53, 5, 5.4, -0.4, false, false], [164, 9.2, 0.39, 0.55, 5, 5.0, 0.0, false, false], [165, 9.7, 0.705, 0.49, 5, 4.9, 0.1, false, false], [166, 9.5, 0.5, 0.55, 5, 5.0, 0.0, false, true], [167, 9.5, 0.49, 0.55, 5, 5.0, 0.0, false, true], [168, 9.4, 0.5, 0.62, 5, 5.0, 0.0, false, true], [169, 9.8, 0.37, 0.62, 6, 5.6, 0.4, false, false], [170, 9.5, 0.63, 0.61, 5, 5.0, 0.0, false, true], [171, 9.7, 0.55, 0.55, 5, 5.3, -0.3, false, false], [172, 9.4, 0.59, 0.54, 5, 5.2, -0.2, false, false], [173, 10.2, 0.58, 0.59, 5, 5.3, -0.3, false, false], [174, 10.1, 0.3, 0.97, 6, 6.6, -0.6, false, false], [175, 13.0, 0.835, 0.85, 7, 6.5, 0.5, false, false], [176, 11.4, 1.09, 0.43, 4, 5.1, -1.1, false, true], [177, 10.3, 0.32, 0.82, 7, 6.3, 0.7, false, false], [178, 9.3, 0.37, 1.03, 5, 5.5, -0.5, false, true], [179, 9.5, 0.5, 0.79, 5, 5.5, -0.5, false, false], [180, 9.2, 0.42, 0.55, 5, 5.5, -0.5, false, false], [181, 9.2, 0.43, 0.56, 6, 5.4, 0.6, false, false], [182, 10.8, 0.3, 0.77, 7, 6.4, 0.6, false, false], [183, 9.3, 0.57, 0.53, 5, 5.2, -0.2, false, false], [184, 9.4, 0.44, 0.67, 5, 5.6, -0.6, false, false], [185, 10.5, 0.3, 0.88, 7, 6.2, 0.8, false, false], [186, 12.4, 0.53, 0.86, 6, 6.6, -0.6, false, false], [187, 10.0, 0.725, 0.56, 6, 5.6, 0.4, false, false], [188, 10.2, 0.44, 0.67, 6, 6.0, 0.0, false, false], [189, 10.1, 0.57, 0.43, 5, 5.2, -0.2, false, false], [190, 9.8, 0.735, 0.71, 6, 5.3, 0.7, false, false], [191, 10.5, 0.49, 0.76, 5, 5.1, -0.1, false, false], [192, 11.0, 0.625, 0.57, 5, 5.5, -0.5, false, false], [193, 9.1, 0.725, 0.55, 5, 5.1, -0.1, false, false], [194, 9.7, 0.49, 0.54, 5, 5.3, -0.3, false, false], [195, 9.5, 0.53, 0.6, 5, 5.0, 0.0, false, true], [196, 9.4, 0.34, 0.59, 6, 5.7, 0.3, false, false], [197, 9.4, 0.53, 0.57, 5, 5.3, -0.3, false, false], [198, 9.5, 0.61, 0.6, 5, 5.4, -0.4, false, false], [199, 10.0, 0.645, 0.6, 6, 5.3, 0.7, false, false], [200, 10.4, 0.635, 0.57, 4, 5.5, -1.5, true, false], [201, 10.5, 0.43, 0.58, 6, 5.4, 0.6, false, false], [202, 9.5, 0.59, 1.61, 6, 5.1, 0.9, false, true], [203, 9.8, 0.82, 0.63, 5, 5.4, -0.4, false, false], [204, 11.0, 0.52, 0.5, 5, 5.4, -0.4, false, false], [205, 12.2, 0.48, 0.62, 7, 5.9, 1.1, false, false], [206, 9.9, 0.38, 0.52, 6, 5.4, 0.6, false, false], [207, 9.6, 0.37, 0.7, 6, 5.8, 0.2, false, false], [208, 9.0, 1.0, 0.55, 6, 4.8, 1.2, false, false], [209, 9.0, 0.63, 0.58, 6, 5.0, 1.0, false, false], [210, 9.2, 0.645, 0.58, 6, 5.2, 0.8, false, false], [211, 9.3, 0.635, 1.09, 5, 5.2, -0.2, false, true], [212, 10.9, 0.38, 0.71, 6, 6.1, -0.1, false, false], [213, 9.8, 0.58, 0.49, 6, 5.1, 0.9, false, false], [214, 9.2, 0.21, 0.84, 7, 5.8, 1.2, false, false], [215, 9.9, 0.66, 0.96, 6, 5.5, 0.5, false, false], [216, 9.5, 0.68, 0.52, 5, 5.1, -0.1, false, false], [217, 9.3, 0.6, 0.45, 5, 5.1, -0.1, false, false], [218, 9.8, 0.53, 0.48, 6, 5.3, 0.7, false, false], [219, 10.0, 0.32, 0.78, 6, 6.1, -0.1, false, false], [220, 9.9, 0.6, 0.7, 6, 5.4, 0.6, false, false], [221, 10.5, 0.35, 0.53, 5, 5.4, -0.4, false, false], [222, 9.5, 0.775, 0.59, 5, 5.4, -0.4, false, false], [223, 9.3, 0.57, 0.57, 5, 5.4, -0.4, false, false], [224, 9.2, 0.34, 0.62, 5, 5.9, -0.9, false, false], [225, 9.2, 0.695, 0.67, 5, 5.1, -0.1, false, false], [226, 9.4, 0.41, 1.26, 5, 5.4, -0.4, false, true], [227, 10.5, 0.31, 0.8, 7, 6.2, 0.8, false, false], [228, 9.3, 0.33, 0.65, 5, 5.6, -0.6, false, false], [229, 9.4, 0.975, 0.6, 4, 5.1, -1.1, false, false], [230, 10.0, 0.52, 0.57, 5, 5.6, -0.6, false, false], [231, 9.3, 0.37, 0.67, 5, 5.5, -0.5, false, false], [232, 10.9, 0.56, 0.87, 5, 5.9, -0.9, false, false], [233, 10.2, 0.26, 0.72, 7, 6.1, 0.9, false, false], [234, 9.8, 0.87, 0.72, 4, 5.6, -1.6, true, false], [235, 12.8, 0.35, 0.86, 8, 6.8, 1.2, false, false], [236, 9.4, 0.54, 0.91, 6, 5.5, 0.5, false, false], [237, 10.1, 0.18, 0.97, 6, 6.2, -0.2, false, false], [238, 10.7, 0.545, 0.67, 6, 5.8, 0.2, false, false], [239, 10.1, 0.37, 0.78, 5, 5.8, -0.8, false, false], [240, 9.4, 0.715, 0.64, 5, 5.3, -0.3, false, false], [241, 9.4, 0.65, 0.77, 5, 5.1, -0.1, false, false], [242, 12.6, 0.32, 0.82, 8, 6.8, 1.2, false, false], [243, 10.5, 0.4, 0.77, 7, 6.2, 0.8, false, false], [244, 9.3, 0.26, 0.82, 6, 5.8, 0.2, false, false], [245, 9.9, 0.27, 1.08, 7, 5.4, 1.6, true, true], [246, 9.1, 0.52, 0.57, 5, 5.2, -0.2, false, false], [247, 9.8, 0.59, 0.71, 5, 5.2, -0.2, false, false], [248, 10.3, 0.45, 0.76, 6, 5.7, 0.3, false, false], [249, 10.3, 0.4, 0.7, 6, 5.7, 0.3, false, false], [250, 10.6, 0.52, 0.86, 7, 5.8, 1.2, false, false], [251, 9.2, 0.42, 0.95, 5, 5.9, -0.9, false, false], [252, 10.5, 0.2, 0.71, 5, 6.0, -1.0, false, true], [253, 10.3, 0.55, 0.64, 6, 5.6, 0.4, false, false], [254, 10.1, 0.36, 0.6, 6, 5.6, 0.4, false, false], [255, 9.5, 0.34, 0.81, 6, 5.8, 0.2, false, true], [256, 9.5, 0.5, 0.64, 5, 5.4, -0.4, false, false], [257, 9.9, 0.83, 0.52, 5, 5.3, -0.3, false, false], [258, 9.6, 0.63, 0.73, 5, 5.5, -0.5, false, false], [259, 9.7, 0.65, 0.8, 5, 5.6, -0.6, false, false], [260, 9.6, 0.67, 0.71, 5, 5.4, -0.4, false, false], [261, 10.7, 0.53, 0.59, 6, 5.9, 0.1, false, false], [262, 10.1, 0.18, 0.64, 6, 5.9, 0.1, false, false], [263, 10.0, 0.705, 0.72, 5, 5.4, -0.4, false, false], [264, 9.5, 0.67, 0.54, 5, 5.3, -0.3, false, true], [265, 9.2, 0.65, 0.52, 5, 5.0, 0.0, false, false], [266, 9.3, 0.53, 0.59, 6, 5.2, 0.8, false, false], [267, 9.4, 0.62, 0.52, 5, 5.0, 0.0, false, false], [268, 9.5, 0.41, 0.62, 6, 5.5, 0.5, false, true], [269, 9.5, 0.43, 0.63, 6, 5.5, 0.5, false, true], [270, 9.5, 0.29, 0.53, 6, 5.3, 0.7, false, false], [271, 9.4, 0.53, 0.54, 6, 5.1, 0.9, false, false], [272, 9.5, 0.46, 0.63, 6, 5.2, 0.8, false, false], [273, 9.4, 0.47, 0.53, 5, 5.1, -0.1, false, true], [274, 11.0, 0.36, 0.68, 5, 5.7, -0.7, false, false], [275, 11.0, 0.35, 0.65, 6, 5.7, 0.3, false, false], [276, 10.1, 0.56, 0.65, 5, 5.2, -0.2, false, false], [277, 10.4, 0.77, 0.64, 6, 5.4, 0.6, false, false], [278, 11.5, 0.66, 0.71, 7, 6.0, 1.0, false, false], [279, 9.7, 0.61, 0.62, 5, 5.1, -0.1, false, false], [280, 9.3, 0.62, 0.63, 5, 5.8, -0.8, false, false], [281, 9.5, 0.59, 0.7, 6, 5.1, 0.9, false, false], [282, 9.2, 0.49, 0.69, 6, 5.3, 0.7, false, true], [283, 11.5, 0.53, 0.74, 7, 6.3, 0.7, false, false], [284, 11.5, 0.44, 0.83, 5, 6.6, -1.6, true, false], [285, 9.7, 0.27, 0.67, 6, 6.0, 0.0, false, false], [286, 9.5, 0.46, 0.62, 5, 5.7, -0.7, false, false], [287, 12.5, 0.36, 0.66, 6, 6.2, -0.2, false, false], [288, 9.4, 0.58, 0.54, 6, 5.1, 0.9, false, false], [289, 11.0, 0.56, 0.52, 5, 5.6, -0.6, false, false], [290, 11.7, 0.65, 0.74, 7, 5.7, 1.3, false, false], [291, 12.2, 0.695, 0.84, 7, 6.5, 0.5, false, true], [292, 12.5, 0.43, 0.7, 6, 7.1, -1.1, false, false], [293, 10.3, 0.43, 0.64, 5, 5.6, -0.6, false, false], [294, 11.5, 0.49, 1.0, 6, 6.2, -0.2, false, true], [295, 9.8, 0.28, 1.36, 7, 6.3, 0.7, false, true], [296, 9.2, 0.34, 1.18, 6, 6.0, 0.0, false, true], [297, 11.3, 0.42, 0.87, 6, 6.5, -0.5, false, false], [298, 9.8, 0.39, 0.75, 6, 5.6, 0.4, false, false], [299, 10.7, 0.57, 0.78, 6, 5.9, 0.1, false, false], [300, 9.9, 0.685, 0.81, 5, 5.3, -0.3, false, false], [301, 12.3, 0.815, 0.89, 7, 6.4, 0.6, false, false], [302, 12.0, 0.49, 0.93, 6, 6.5, -0.5, false, false], [303, 10.0, 0.56, 0.92, 6, 5.7, 0.3, false, false], [304, 9.4, 0.785, 0.86, 6, 5.3, 0.7, false, false], [305, 9.9, 0.67, 0.98, 6, 5.7, 0.3, false, false], [306, 9.4, 0.795, 0.83, 6, 5.3, 0.7, false, false], [307, 9.3, 0.665, 0.73, 5, 5.4, -0.4, false, false], [308, 13.0, 0.53, 0.77, 5, 6.5, -1.5, true, true], [309, 11.9, 0.21, 0.59, 6, 6.4, -0.4, false, true], [310, 12.8, 0.75, 0.61, 6, 6.1, -0.1, false, false], [311, 11.0, 0.41, 0.88, 5, 6.1, -1.1, false, false], [312, 11.7, 0.42, 0.75, 7, 6.6, 0.4, false, false], [313, 10.4, 0.43, 0.85, 7, 6.2, 0.8, false, false], [314, 9.8, 0.38, 0.68, 6, 5.7, 0.3, false, false], [315, 9.4, 0.7, 0.7, 5, 5.1, -0.1, false, false], [316, 9.9, 0.45, 0.91, 6, 5.8, 0.2, false, false], [317, 10.0, 0.58, 0.56, 5, 4.9, 0.1, false, false], [318, 10.2, 0.46, 0.87, 5, 6.1, -1.1, false, false], [319, 10.0, 0.615, 0.73, 7, 5.5, 1.5, true, true], [320, 11.8, 0.42, 0.93, 6, 6.8, -0.8, false, false], [321, 9.0, 0.575, 0.69, 5, 5.3, -0.3, false, false], [322, 9.4, 0.34, 0.64, 5, 4.9, 0.1, false, true], [323, 12.0, 0.27, 1.13, 7, 6.8, 0.2, false, true], [324, 9.9, 0.765, 0.78, 5, 5.3, -0.3, false, false], [325, 8.7, 0.24, 0.87, 6, 6.1, -0.1, false, false], [326, 10.6, 0.28, 1.04, 6, 6.3, -0.3, false, true], [327, 9.2, 0.55, 0.63, 5, 5.3, -0.3, false, false], [328, 10.8, 0.41, 0.81, 6, 6.0, 0.0, false, true], [329, 11.8, 0.54, 0.83, 7, 6.5, 0.5, false, true], [330, 11.0, 0.45, 1.11, 6, 6.0, 0.0, false, true], [331, 13.3, 0.625, 0.99, 6, 7.0, -1.0, false, false], [332, 10.8, 0.42, 0.7, 6, 5.8, 0.2, false, false], [333, 9.4, 0.26, 0.8, 6, 6.0, 0.0, false, false], [334, 10.0, 0.415, 0.8, 6, 6.0, 0.0, false, true], [335, 9.2, 0.51, 0.74, 5, 5.7, -0.7, false, false], [336, 9.7, 0.63, 0.76, 6, 5.5, 0.5, false, false], [337, 9.2, 0.54, 0.74, 6, 5.6, 0.4, false, false], [338, 9.6, 0.66, 0.54, 6, 4.9, 1.1, false, false], [339, 9.2, 0.46, 0.74, 6, 5.8, 0.2, false, false], [340, 10.0, 0.38, 0.7, 7, 6.0, 1.0, false, false], [341, 12.9, 0.85, 0.82, 8, 6.4, 1.6, true, false], [342, 9.5, 0.37, 0.51, 5, 5.0, 0.0, false, false], [343, 9.1, 0.665, 0.54, 5, 5.0, 0.0, false, false], [344, 9.9, 0.6, 0.57, 5, 4.9, 0.1, false, false], [345, 13.0, 0.37, 0.6, 7, 6.6, 0.4, false, false], [346, 9.9, 0.735, 0.53, 5, 5.1, -0.1, false, false], [347, 11.0, 0.59, 0.65, 6, 6.1, -0.1, false, false], [348, 9.4, 0.765, 0.55, 5, 5.2, -0.2, false, false], [349, 10.8, 0.26, 0.47, 6, 5.5, 0.5, false, false], [350, 10.5, 0.48, 0.61, 6, 5.3, 0.7, false, false], [351, 10.5, 0.6, 0.63, 6, 5.4, 0.6, false, false], [352, 9.1, 0.69, 0.61, 5, 5.2, -0.2, false, false], [353, 10.1, 0.31, 0.76, 6, 6.3, -0.3, false, false], [354, 10.8, 0.44, 0.65, 6, 6.2, -0.2, false, false], [355, 10.8, 0.39, 0.63, 7, 5.8, 1.2, false, false], [356, 11.3, 0.34, 0.7, 6, 6.5, -0.5, false, true], [357, 9.6, 0.46, 0.57, 4, 4.9, -0.9, false, false], [358, 9.5, 0.43, 0.62, 6, 5.2, 0.8, false, false], [359, 9.5, 0.45, 0.62, 5, 5.2, -0.2, false, false], [360, 9.3, 0.735, 0.64, 5, 5.2, -0.2, false, false], [361, 11.7, 0.4, 0.82, 7, 6.4, 0.6, false, false], [362, 9.5, 0.52, 0.61, 5, 5.2, -0.2, false, false], [363, 9.3, 0.725, 1.07, 5, 5.1, -0.1, false, true], [364, 11.7, 0.48, 0.66, 6, 6.8, -0.8, false, false], [365, 10.5, 0.58, 0.48, 5, 5.1, -0.1, false, false], [366, 10.4, 0.38, 0.76, 6, 6.0, 0.0, false, false], [367, 9.9, 0.77, 0.68, 5, 5.2, -0.2, false, false], [368, 11.8, 0.56, 0.73, 7, 5.9, 1.1, false, false], [369, 12.3, 0.84, 0.56, 7, 5.6, 1.4, false, false], [370, 10.9, 0.96, 0.44, 5, 4.8, 0.2, false, false], [371, 11.0, 0.24, 0.9, 7, 6.6, 0.4, false, false], [372, 11.4, 0.67, 0.49, 6, 5.3, 0.7, false, false], [373, 10.6, 0.78, 0.56, 6, 5.4, 0.6, false, false], [374, 9.3, 0.52, 0.6, 5, 5.3, -0.3, false, false], [375, 10.4, 0.84, 0.6, 6, 5.0, 1.0, false, false], [376, 9.2, 0.55, 0.56, 5, 5.2, -0.2, false, false], [377, 12.8, 0.37, 0.65, 6, 6.4, -0.4, false, false], [378, 9.5, 0.39, 0.49, 5, 5.3, -0.3, false, false], [379, 9.9, 0.41, 0.89, 6, 5.8, 0.2, false, false], [380, 10.2, 0.67, 0.56, 6, 5.3, 0.7, false, false], [381, 11.2, 0.45, 0.66, 6, 6.3, -0.3, false, false], [382, 9.3, 0.62, 0.6, 5, 5.1, -0.1, false, false], [383, 9.8, 0.31, 0.82, 8, 5.8, 2.2, true, false], [384, 11.3, 0.4, 0.68, 6, 6.2, -0.2, false, false], [385, 11.2, 0.685, 0.68, 7, 5.8, 1.2, false, true], [386, 11.6, 0.44, 0.63, 7, 6.4, 0.6, false, false], [387, 12.5, 0.57, 0.84, 7, 6.5, 0.5, false, false], [388, 10.1, 0.735, 0.56, 6, 5.3, 0.7, false, false], [389, 10.5, 0.38, 0.73, 5, 5.7, -0.7, false, false], [390, 11.2, 0.48, 0.72, 5, 6.2, -1.2, false, true], [391, 10.2, 0.53, 0.56, 6, 5.9, 0.1, false, false], [392, 10.8, 0.39, 0.61, 6, 5.8, 0.2, false, false], [393, 9.1, 0.37, 1.06, 6, 5.4, 0.6, false, true], [394, 10.0, 0.56, 0.63, 6, 5.7, 0.3, false, false], [395, 11.2, 0.33, 0.74, 7, 6.4, 0.6, false, false], [396, 11.1, 0.23, 0.63, 5, 6.0, -1.0, false, false], [397, 13.4, 0.62, 0.69, 8, 6.4, 1.6, true, false], [398, 10.3, 0.59, 0.58, 5, 5.7, -0.7, false, false], [399, 9.6, 0.63, 0.58, 5, 5.3, -0.3, false, false], [400, 9.0, 0.58, 0.57, 3, 5.1, -2.1, true, false], [401, 11.3, 0.43, 0.61, 6, 6.1, -0.1, false, false], [402, 9.3, 0.615, 0.61, 5, 5.5, -0.5, false, false], [403, 11.8, 0.26, 0.61, 5, 6.5, -1.5, true, false], [404, 9.0, 0.66, 0.53, 5, 5.0, 0.0, false, true], [405, 9.2, 0.315, 0.7, 6, 5.6, 0.4, false, false], [406, 9.7, 0.29, 0.91, 5, 6.1, -1.1, false, false], [407, 11.5, 0.5, 0.72, 6, 6.5, -0.5, false, false], [408, 14.0, 0.46, 0.79, 6, 7.1, -1.1, false, true], [409, 9.2, 0.36, 0.62, 6, 5.4, 0.6, false, false], [410, 9.8, 0.82, 0.58, 5, 5.2, -0.2, false, false], [411, 10.6, 0.32, 0.61, 5, 5.8, -0.8, false, false], [412, 11.4, 0.54, 0.71, 6, 6.0, 0.0, false, false], [413, 10.4, 0.37, 0.82, 6, 5.9, 0.1, false, false], [414, 10.6, 0.35, 0.79, 5, 6.7, -1.7, true, false], [415, 9.4, 0.28, 0.89, 6, 6.1, -0.1, false, false], [416, 10.2, 0.68, 0.6, 5, 5.6, -0.6, false, false], [417, 9.7, 0.27, 0.7, 5, 5.8, -0.8, false, false], [418, 11.0, 0.24, 1.06, 6, 6.7, -0.7, false, true], [419, 10.1, 0.685, 0.7, 6, 5.6, 0.4, false, false], [420, 9.2, 0.28, 0.66, 5, 5.8, -0.8, false, true], [421, 11.7, 0.3, 0.92, 8, 6.5, 1.5, true, false], [422, 9.4, 0.36, 1.05, 5, 5.3, -0.3, false, true], [423, 9.4, 0.36, 1.06, 5, 5.3, -0.3, false, true], [424, 13.4, 0.44, 0.66, 6, 6.4, -0.4, false, false], [425, 10.0, 0.67, 0.47, 5, 5.2, -0.2, false, false], [426, 10.0, 0.645, 0.42, 6, 5.3, 0.7, false, false], [427, 10.8, 0.32, 0.92, 7, 5.8, 1.2, false, false], [428, 10.2, 0.39, 0.75, 6, 6.2, -0.2, false, false], [429, 10.6, 0.775, 0.67, 6, 5.6, 0.4, false, false], [430, 13.3, 0.41, 0.79, 7, 6.8, 0.2, false, false], [431, 13.4, 0.4, 0.9, 7, 6.6, 0.4, false, false], [432, 11.6, 0.69, 0.74, 6, 5.8, 0.2, false, false], [433, 12.1, 0.39, 0.55, 6, 5.5, 0.5, false, false], [434, 11.0, 0.35, 0.65, 8, 6.1, 1.9, true, false], [435, 9.0, 0.52, 0.65, 6, 5.7, 0.3, false, false], [436, 11.1, 0.34, 0.79, 5, 5.4, -0.4, false, false], [437, 12.0, 0.44, 0.85, 7, 6.1, 0.9, false, false], [438, 10.9, 0.26, 1.04, 7, 6.3, 0.7, false, true], [439, 10.8, 0.24, 1.05, 7, 6.3, 0.7, false, true], [440, 12.5, 0.49, 0.78, 7, 6.6, 0.4, false, false], [441, 10.8, 0.24, 1.02, 7, 6.3, 0.7, false, true], [442, 9.5, 0.67, 0.71, 6, 5.4, 0.6, false, false], [443, 10.2, 0.59, 0.63, 6, 5.4, 0.6, false, false], [444, 11.4, 0.29, 0.68, 7, 6.0, 1.0, false, false], [445, 9.5, 0.42, 0.61, 5, 5.1, -0.1, false, false], [446, 9.7, 0.4, 0.81, 6, 5.5, 0.5, false, true], [447, 11.8, 0.51, 0.66, 7, 6.5, 0.5, false, false], [448, 9.3, 0.655, 1.14, 5, 5.1, -0.1, false, true], [449, 11.9, 0.6, 0.74, 6, 5.7, 0.3, false, false], [450, 8.4, 0.61, 0.63, 3, 5.7, -2.7, true, true], [451, 11.7, 0.21, 0.68, 6, 6.1, -0.1, false, false], [452, 11.0, 0.365, 0.78, 5, 5.6, -0.6, false, false], [453, 10.0, 0.25, 0.9, 6, 6.4, -0.4, false, false], [454, 9.1, 0.41, 0.64, 5, 5.3, -0.3, false, false], [455, 9.8, 0.39, 0.99, 5, 5.7, -0.7, false, true], [456, 9.4, 0.4, 0.55, 5, 5.0, 0.0, false, true], [457, 9.5, 0.43, 0.64, 5, 5.0, 0.0, false, false], [458, 9.9, 0.64, 0.67, 5, 5.2, -0.2, false, false], [459, 11.4, 0.38, 0.77, 6, 5.9, 0.1, false, false], [460, 8.7, 0.42, 0.75, 6, 5.4, 0.6, false, false], [461, 9.4, 0.63, 0.57, 5, 5.2, -0.2, false, false], [462, 10.3, 0.22, 0.87, 6, 6.2, -0.2, false, false], [463, 10.3, 0.38, 0.61, 5, 5.9, -0.9, false, false], [464, 12.8, 0.27, 0.66, 6, 6.5, -0.5, false, false], [465, 10.0, 0.48, 0.56, 6, 5.6, 0.4, false, false], [466, 10.7, 0.825, 0.77, 6, 5.6, 0.4, false, false], [467, 12.0, 0.35, 0.66, 7, 6.1, 0.9, false, true], [468, 11.2, 0.5, 0.62, 5, 6.4, -1.4, false, false], [469, 9.6, 0.59, 0.67, 5, 5.7, -0.7, false, false], [470, 11.0, 0.46, 0.73, 6, 6.0, 0.0, false, false], [471, 9.9, 0.715, 0.59, 5, 5.1, -0.1, false, false], [472, 11.0, 0.66, 0.72, 6, 5.8, 0.2, false, false], [473, 8.4, 0.31, 0.79, 6, 6.1, -0.1, false, false], [474, 9.1, 0.47, 0.59, 5, 5.0, 0.0, false, false], [475, 9.5, 0.55, 0.78, 6, 5.6, 0.4, false, false], [476, 10.7, 0.31, 0.86, 6, 6.5, -0.5, false, false], [477, 10.4, 0.35, 0.75, 6, 5.7, 0.3, false, false], [478, 9.4, 0.53, 0.61, 6, 5.2, 0.8, false, true], [479, 9.5, 0.51, 0.56, 6, 5.7, 0.3, false, false], [480, 10.0, 0.43, 0.73, 6, 6.0, 0.0, false, false], [481, 10.0, 0.46, 0.74, 6, 6.0, 0.0, false, false], [482, 11.5, 1.04, 0.62, 5, 5.7, -0.7, false, true], [483, 11.1, 0.645, 0.74, 5, 6.0, -1.0, false, true], [484, 11.7, 0.53, 0.56, 6, 5.7, 0.3, false, false], [485, 11.1, 0.645, 0.74, 5, 6.0, -1.0, false, true], [486, 12.7, 0.47, 0.68, 6, 5.9, 0.1, false, true], [487, 11.4, 0.6, 0.57, 5, 5.6, -0.6, false, false], [488, 9.2, 0.44, 0.58, 5, 5.0, 0.0, false, false], [489, 9.2, 0.54, 0.61, 5, 5.0, 0.0, false, false], [490, 10.1, 0.29, 0.61, 6, 5.5, 0.5, false, false], [491, 9.0, 0.7, 0.6, 6, 5.6, 0.4, false, true], [492, 10.7, 0.5, 0.79, 6, 5.6, 0.4, false, true], [493, 11.7, 0.36, 0.57, 6, 6.1, -0.1, false, false], [494, 11.0, 0.35, 0.91, 6, 6.1, -0.1, false, false], [495, 10.4, 0.24, 0.61, 5, 5.8, -0.8, false, false], [496, 9.6, 0.59, 0.56, 4, 5.1, -1.1, false, false], [497, 10.0, 0.34, 0.7, 6, 5.7, 0.3, false, false], [498, 10.2, 0.27, 0.8, 6, 6.0, 0.0, false, false], [499, 10.0, 0.5, 0.52, 4, 5.5, -1.5, true, false], [500, 9.5, 0.44, 0.6, 5, 5.1, -0.1, false, false], [501, 9.8, 0.47, 0.6, 5, 5.0, 0.0, false, false], [502, 9.8, 0.31, 0.51, 6, 5.1, 0.9, false, false], [503, 9.6, 0.5, 0.44, 5, 5.1, -0.1, false, false], [504, 9.2, 0.49, 0.43, 5, 5.2, -0.2, false, false], [505, 9.9, 0.28, 0.66, 7, 5.7, 1.3, false, false], [506, 10.7, 0.33, 0.76, 7, 5.7, 1.3, false, false], [507, 9.6, 0.51, 0.66, 6, 5.9, 0.1, false, false], [508, 10.6, 0.31, 1.02, 7, 6.2, 0.8, false, true], [509, 9.3, 0.73, 0.59, 5, 5.2, -0.2, false, false], [510, 14.0, 0.42, 0.74, 8, 6.6, 1.4, false, true], [511, 10.5, 0.29, 0.74, 7, 6.4, 0.6, false, false], [512, 9.7, 0.45, 0.57, 5, 5.2, -0.2, false, false], [513, 11.5, 0.39, 0.5, 6, 6.2, -0.2, false, true], [514, 9.0, 0.49, 0.58, 5, 5.1, -0.1, false, false], [515, 9.5, 0.72, 0.53, 5, 5.3, -0.3, false, false], [516, 9.3, 0.595, 0.57, 5, 5.1, -0.1, false, false], [517, 9.3, 0.4, 0.6, 6, 5.4, 0.6, false, false], [518, 10.0, 0.58, 0.63, 6, 5.5, 0.5, false, false], [519, 9.8, 0.585, 0.48, 6, 5.6, 0.4, false, false], [520, 9.3, 0.59, 0.7, 6, 5.6, 0.4, false, false], [521, 10.0, 0.915, 0.47, 4, 4.9, -0.9, false, false], [522, 9.0, 0.46, 0.56, 6, 4.9, 1.1, false, false], [523, 9.3, 0.835, 0.52, 5, 4.5, 0.5, false, false], [524, 9.1, 0.58, 0.62, 6, 5.2, 0.8, false, false], [525, 9.2, 0.6, 0.59, 6, 5.2, 0.8, false, false], [526, 12.2, 0.41, 0.79, 7, 6.6, 0.4, false, false], [527, 10.5, 0.48, 0.53, 6, 5.6, 0.4, false, false], [528, 10.4, 0.65, 0.64, 6, 5.3, 0.7, false, true], [529, 12.7, 0.36, 0.52, 6, 6.2, -0.2, false, false], [530, 9.2, 0.24, 0.54, 5, 5.6, -0.6, false, false], [531, 9.4, 0.38, 0.54, 5, 5.6, -0.6, false, false], [532, 10.0, 0.64, 0.6, 6, 5.7, 0.3, false, false], [533, 9.8, 0.39, 0.74, 5, 6.2, -1.2, false, false], [534, 10.2, 0.755, 1.36, 6, 5.1, 0.9, false, true], [535, 9.7, 0.6, 0.57, 5, 5.2, -0.2, false, false], [536, 9.8, 0.31, 0.93, 6, 6.1, -0.1, false, false], [537, 10.2, 0.46, 0.7, 5, 6.0, -1.0, false, false], [538, 9.3, 0.37, 0.8, 5, 5.8, -0.8, false, false], [539, 9.4, 0.54, 0.61, 5, 5.2, -0.2, false, false], [540, 9.4, 0.56, 0.62, 5, 5.3, -0.3, false, false], [541, 9.5, 0.58, 0.55, 5, 5.6, -0.6, false, false], [542, 12.1, 0.51, 0.96, 6, 6.7, -0.7, false, false], [543, 10.2, 0.69, 0.72, 5, 5.2, -0.2, false, true], [544, 9.1, 0.6, 0.49, 5, 5.1, -0.1, false, false], [545, 9.3, 0.54, 0.6, 6, 5.9, 0.1, false, false], [546, 9.3, 0.685, 0.61, 5, 5.1, -0.1, false, false], [547, 9.5, 0.28, 0.63, 5, 5.8, -0.8, false, false], [548, 10.5, 0.41, 0.57, 6, 5.3, 0.7, false, false], [549, 11.3, 0.935, 0.64, 4, 5.5, -1.5, true, false], [550, 9.5, 0.35, 0.58, 5, 5.5, -0.5, false, false], [551, 9.7, 0.84, 0.55, 5, 5.0, 0.0, false, false], [552, 9.4, 0.88, 0.53, 5, 5.2, -0.2, false, true], [553, 9.4, 0.885, 0.53, 5, 5.2, -0.2, false, true], [554, 10.2, 0.915, 0.65, 7, 5.1, 1.9, true, true], [555, 10.3, 0.29, 1.36, 6, 6.0, 0.0, false, true], [556, 9.4, 0.54, 0.62, 5, 5.1, -0.1, false, false], [557, 9.5, 0.59, 0.63, 5, 5.1, -0.1, false, false], [558, 10.1, 0.64, 0.69, 7, 5.3, 1.7, true, false], [559, 10.1, 0.67, 0.63, 5, 5.3, -0.3, false, false], [560, 11.0, 0.845, 0.58, 4, 5.2, -1.2, false, false], [561, 11.2, 0.48, 0.67, 7, 5.9, 1.1, false, false], [562, 11.3, 0.42, 0.57, 6, 5.5, 0.5, false, true], [563, 9.6, 0.43, 0.5, 5, 5.4, -0.4, false, false], [564, 11.2, 0.88, 0.67, 5, 5.3, -0.3, false, true], [565, 14.9, 0.36, 0.84, 5, 6.8, -1.8, true, true], [566, 12.0, 0.33, 0.54, 6, 6.0, 0.0, false, false], [567, 9.5, 0.47, 0.46, 5, 5.1, -0.1, false, false], [568, 9.4, 0.55, 0.61, 5, 5.3, -0.3, false, false], [569, 10.5, 0.5, 0.68, 7, 5.7, 1.3, false, false], [570, 9.6, 0.52, 0.81, 6, 5.7, 0.3, false, false], [571, 11.0, 0.84, 0.57, 4, 5.2, -1.2, false, false], [572, 9.0, 0.42, 0.64, 5, 5.6, -0.6, false, false], [573, 9.6, 0.57, 0.7, 6, 5.6, 0.4, false, false], [574, 10.2, 0.28, 0.79, 6, 6.4, -0.4, false, false], [575, 10.2, 0.4, 0.66, 5, 5.7, -0.7, false, false], [576, 9.7, 0.59, 0.56, 5, 5.3, -0.3, false, false], [577, 9.5, 0.49, 0.6, 6, 5.5, 0.5, false, true], [578, 9.2, 0.34, 0.66, 6, 5.6, 0.4, false, false], [579, 11.0, 0.73, 0.57, 5, 5.3, -0.3, false, false], [580, 10.0, 0.4, 0.58, 5, 5.4, -0.4, false, false], [581, 9.5, 0.73, 0.52, 5, 4.8, 0.2, false, false], [582, 9.5, 1.24, 0.53, 5, 5.1, -0.1, false, true], [583, 9.3, 0.4, 0.67, 6, 5.7, 0.3, false, false], [584, 10.2, 0.41, 0.65, 5, 5.9, -0.9, false, false], [585, 9.9, 0.8, 0.48, 5, 5.0, 0.0, false, false], [586, 10.0, 0.78, 0.53, 5, 5.3, -0.3, false, false], [587, 9.6, 0.26, 0.54, 5, 5.5, -0.5, false, false], [588, 9.0, 0.43, 0.49, 5, 5.0, 0.0, false, false], [589, 10.2, 0.45, 0.49, 6, 5.3, 0.7, false, false], [590, 9.8, 0.46, 0.54, 5, 5.5, -0.5, false, false], [591, 11.3, 0.78, 0.56, 5, 5.1, -0.1, false, false], [592, 9.4, 0.98, 0.48, 5, 5.3, -0.3, false, true], [593, 9.1, 0.65, 0.6, 5, 5.3, -0.3, false, false], [594, 9.7, 0.64, 0.59, 5, 5.4, -0.4, false, false], [595, 9.4, 0.66, 0.47, 5, 4.9, 0.1, false, false], [596, 9.4, 0.38, 1.05, 5, 5.3, -0.3, false, true], [597, 10.7, 1.185, 0.54, 3, 4.6, -1.6, true, true], [598, 9.8, 0.92, 0.54, 5, 5.1, -0.1, false, false], [599, 9.0, 0.49, 1.17, 5, 5.3, -0.3, false, true], [600, 9.4, 0.48, 0.62, 5, 5.3, -0.3, false, false], [601, 9.4, 0.47, 0.61, 5, 5.2, -0.2, false, true], [602, 12.8, 0.47, 0.62, 6, 5.9, 0.1, false, true], [603, 9.5, 0.65, 0.67, 6, 5.4, 0.6, false, false], [604, 9.7, 0.615, 0.53, 5, 5.2, -0.2, false, false], [605, 10.8, 0.38, 0.62, 6, 6.0, 0.0, false, false], [606, 10.1, 1.02, 0.57, 6, 5.1, 0.9, false, true], [607, 9.4, 0.64, 0.67, 6, 5.6, 0.4, false, false], [608, 9.6, 0.38, 0.7, 4, 5.4, -1.4, false, false], [609, 9.7, 0.765, 0.54, 4, 4.9, -0.9, false, false], [610, 9.9, 1.035, 0.49, 5, 4.9, 0.1, false, true], [611, 10.0, 0.78, 0.47, 5, 5.0, 0.0, false, false], [612, 10.5, 0.49, 0.51, 5, 5.4, -0.4, false, false], [613, 11.6, 0.545, 0.61, 6, 6.0, 0.0, false, false], [614, 10.0, 0.31, 0.66, 6, 5.9, 0.1, false, false], [615, 10.1, 1.025, 0.57, 5, 5.2, -0.2, false, true], [616, 9.5, 0.565, 0.61, 5, 5.2, -0.2, false, false], [617, 9.4, 0.69, 0.45, 5, 5.0, 0.0, false, false], [618, 9.4, 0.43, 0.46, 5, 5.3, -0.3, false, false], [619, 9.8, 0.74, 0.51, 5, 5.6, -0.6, false, false], [620, 9.2, 0.49, 0.48, 6, 5.3, 0.7, false, false], [621, 10.0, 0.46, 0.57, 5, 5.3, -0.3, false, false], [622, 9.6, 0.56, 0.44, 5, 5.0, 0.0, false, false], [623, 9.5, 0.66, 0.54, 5, 5.1, -0.1, false, false], [624, 9.2, 0.48, 0.53, 5, 5.0, 0.0, false, false], [625, 10.0, 0.42, 0.59, 5, 5.6, -0.6, false, false], [626, 9.5, 0.31, 1.62, 5, 5.3, -0.3, false, true], [627, 11.2, 1.115, 0.6, 4, 4.5, -0.5, false, true], [628, 10.4, 0.66, 0.55, 5, 5.3, -0.3, false, false], [629, 11.1, 0.72, 0.72, 6, 5.9, 0.1, false, false], [630, 9.5, 0.57, 0.68, 5, 5.8, -0.8, false, false], [631, 12.7, 0.865, 0.49, 6, 5.7, 0.3, false, false], [632, 9.6, 0.55, 0.67, 5, 5.7, -0.7, false, true], [633, 11.5, 0.875, 0.52, 5, 4.6, 0.4, false, false], [634, 9.6, 0.835, 0.47, 5, 4.6, 0.4, false, false], [635, 9.5, 0.45, 0.6, 5, 5.4, -0.4, false, false], [636, 9.3, 0.56, 0.62, 5, 5.5, -0.5, false, false], [637, 9.5, 0.965, 0.5, 5, 5.1, -0.1, false, false], [638, 9.3, 0.59, 0.65, 6, 5.3, 0.7, false, false], [639, 9.2, 0.46, 0.56, 5, 5.1, -0.1, false, false], [640, 9.3, 0.69, 0.6, 5, 5.2, -0.2, false, false], [641, 11.5, 0.76, 0.68, 6, 5.7, 0.3, false, false], [642, 9.5, 0.53, 0.57, 5, 5.0, 0.0, false, true], [643, 9.2, 0.615, 0.65, 5, 5.7, -0.7, false, false], [644, 10.0, 0.41, 0.53, 5, 5.1, -0.1, false, false], [645, 9.5, 0.39, 0.51, 5, 5.0, 0.0, false, false], [646, 9.5, 0.51, 0.73, 6, 5.7, 0.3, false, false], [647, 9.0, 0.34, 0.47, 6, 5.2, 0.8, false, false], [648, 9.4, 0.33, 0.48, 5, 5.2, -0.2, false, false], [649, 9.6, 0.5, 0.72, 6, 5.9, 0.1, false, false], [650, 9.5, 0.65, 0.55, 5, 5.3, -0.3, false, false], [651, 9.4, 0.54, 0.61, 5, 5.2, -0.2, false, false], [652, 9.1, 0.48, 1.06, 6, 5.3, 0.7, false, true], [653, 10.7, 0.91, 0.43, 6, 4.9, 1.1, false, false], [654, 11.2, 0.98, 0.46, 6, 5.1, 0.9, false, false], [655, 9.8, 0.87, 0.5, 5, 4.9, 0.1, false, false], [656, 9.2, 0.42, 0.52, 5, 5.1, -0.1, false, false], [657, 9.7, 0.58, 0.57, 5, 5.3, -0.3, false, false], [658, 9.6, 0.655, 0.42, 5, 5.1, -0.1, false, false], [659, 10.0, 0.7, 0.53, 6, 5.3, 0.7, false, false], [660, 9.5, 0.68, 0.55, 6, 5.1, 0.9, false, false], [661, 9.5, 0.67, 0.54, 6, 5.2, 0.8, false, false], [662, 9.4, 0.59, 0.54, 5, 5.3, -0.3, false, false], [663, 9.5, 0.6, 0.62, 5, 5.3, -0.3, false, false], [664, 9.7, 0.59, 0.53, 6, 5.2, 0.8, false, false], [665, 9.6, 0.72, 0.54, 5, 5.3, -0.3, false, false], [666, 9.4, 0.685, 0.55, 5, 5.1, -0.1, false, true], [667, 9.4, 0.57, 0.55, 5, 5.0, 0.0, false, true], [668, 9.5, 0.4, 0.92, 6, 5.0, 1.0, false, true], [669, 9.5, 0.4, 0.91, 6, 5.0, 1.0, false, true], [670, 10.0, 1.0, 0.46, 5, 4.8, 0.2, false, false], [671, 10.3, 0.765, 0.6, 6, 5.3, 0.7, false, true], [672, 10.3, 0.635, 0.59, 6, 5.3, 0.7, false, true], [673, 10.5, 0.43, 0.61, 5, 5.7, -0.7, false, false], [674, 9.8, 0.52, 0.6, 5, 5.3, -0.3, false, false], [675, 9.4, 0.57, 0.6, 6, 5.4, 0.6, false, true], [676, 9.8, 0.46, 0.65, 5, 6.0, -1.0, false, false], [677, 10.0, 0.82, 0.53, 5, 5.4, -0.4, false, false], [678, 9.8, 0.59, 0.59, 5, 5.3, -0.3, false, false], [679, 9.5, 0.35, 0.5, 5, 5.1, -0.1, false, false], [680, 10.1, 0.56, 0.56, 6, 5.3, 0.7, false, false], [681, 9.3, 0.63, 0.52, 5, 4.9, 0.1, false, false], [682, 9.7, 0.37, 0.68, 6, 5.3, 0.7, false, false], [683, 9.6, 0.64, 0.54, 5, 5.0, 0.0, false, true], [684, 9.7, 0.61, 0.6, 6, 5.2, 0.8, false, false], [685, 10.8, 0.6, 0.56, 5, 5.3, -0.3, false, false], [686, 12.5, 0.27, 0.53, 6, 6.2, -0.2, false, false], [687, 10.2, 0.89, 1.18, 5, 5.4, -0.4, false, true], [688, 9.6, 0.46, 0.74, 5, 5.3, -0.3, false, true], [689, 10.8, 0.37, 0.81, 7, 6.5, 0.5, false, true], [690, 10.7, 0.5, 0.52, 6, 5.1, 0.9, false, false], [691, 9.4, 0.61, 0.51, 5, 5.3, -0.3, false, false], [692, 10.0, 0.55, 0.44, 5, 5.5, -0.5, false, false], [693, 12.9, 0.585, 0.94, 7, 6.9, 0.1, false, false], [694, 9.6, 0.56, 0.66, 6, 5.7, 0.3, false, false], [695, 9.9, 0.52, 0.57, 6, 5.4, 0.6, false, false], [696, 12.8, 0.28, 0.7, 7, 6.9, 0.1, false, false], [697, 12.5, 0.25, 0.71, 7, 6.5, 0.5, false, false], [698, 9.2, 0.53, 0.86, 5, 5.6, -0.6, false, true], [699, 10.3, 0.48, 0.55, 6, 5.8, 0.2, false, false], [700, 10.5, 0.49, 0.47, 5, 5.3, -0.3, false, false], [701, 10.9, 0.5, 0.68, 6, 6.0, 0.0, false, false], [702, 10.8, 0.45, 0.71, 5, 6.0, -1.0, false, false], [703, 11.4, 0.39, 0.58, 4, 6.2, -2.2, true, false], [704, 11.3, 0.41, 0.76, 6, 6.2, -0.2, false, false], [705, 10.5, 0.51, 0.58, 6, 5.5, 0.5, false, false], [706, 11.9, 0.29, 0.73, 6, 6.6, -0.6, false, false], [707, 9.4, 0.715, 0.45, 5, 4.9, 0.1, false, false], [708, 9.6, 0.66, 0.54, 5, 5.3, -0.3, false, false], [709, 9.7, 0.685, 0.6, 5, 5.4, -0.4, false, false], [710, 14.0, 0.42, 0.74, 7, 6.9, 0.1, false, true], [711, 9.8, 0.54, 0.64, 5, 5.6, -0.6, false, false], [712, 10.3, 0.48, 0.53, 5, 5.6, -0.6, false, false], [713, 10.7, 0.46, 0.49, 5, 5.7, -0.7, false, false], [714, 11.0, 0.27, 0.64, 7, 6.4, 0.6, false, false], [715, 12.7, 0.57, 0.74, 8, 6.4, 1.6, true, false], [716, 11.1, 0.61, 0.77, 6, 6.0, 0.0, false, false], [717, 10.9, 0.685, 0.55, 4, 5.2, -1.2, false, false], [718, 9.9, 0.44, 0.86, 3, 5.8, -2.8, true, true], [719, 9.9, 0.47, 0.86, 4, 5.5, -1.5, true, true], [720, 9.4, 0.685, 0.47, 5, 5.1, -0.1, false, false], [721, 9.3, 0.665, 0.51, 5, 5.1, -0.1, false, false], [722, 11.7, 0.28, 0.39, 7, 5.9, 1.1, false, true], [723, 11.2, 0.31, 0.83, 7, 6.7, 0.3, false, false], [724, 10.0, 0.5, 0.47, 5, 5.7, -0.7, false, false], [725, 12.1, 0.42, 0.77, 7, 6.6, 0.4, false, false], [726, 10.3, 0.66, 0.63, 5, 5.5, -0.5, false, false], [727, 10.9, 0.5, 0.72, 6, 5.9, 0.1, false, false], [728, 9.4, 0.685, 0.62, 5, 5.5, -0.5, false, false], [729, 10.6, 0.25, 0.83, 6, 6.6, -0.6, false, false], [730, 9.8, 0.64, 0.66, 5, 5.6, -0.6, false, false], [731, 9.9, 0.68, 0.7, 6, 5.3, 0.7, false, false], [732, 9.8, 0.63, 0.66, 5, 5.6, -0.6, false, false], [733, 9.5, 0.43, 0.55, 5, 5.3, -0.3, false, false], [734, 9.7, 0.42, 1.07, 5, 5.3, -0.3, false, true], [735, 10.9, 0.36, 0.73, 6, 6.0, 0.0, false, false], [736, 11.7, 0.735, 0.71, 7, 5.8, 1.2, false, false], [737, 11.3, 0.26, 0.78, 7, 6.4, 0.6, false, false], [738, 10.6, 0.28, 0.67, 7, 5.9, 1.1, false, false], [739, 11.2, 0.56, 0.82, 6, 6.0, 0.0, false, false], [740, 9.5, 0.62, 0.54, 5, 5.4, -0.4, false, false], [741, 11.5, 1.01, 0.6, 6, 5.2, 0.8, false, false], [742, 10.4, 0.42, 0.44, 5, 5.4, -0.4, false, false], [743, 9.7, 0.62, 0.53, 5, 5.3, -0.3, false, false], [744, 9.7, 0.635, 0.54, 5, 5.3, -0.3, false, false], [745, 11.3, 0.49, 0.83, 6, 6.4, -0.4, false, false], [746, 11.2, 0.51, 0.84, 6, 6.3, -0.3, false, false], [747, 10.9, 0.63, 0.64, 6, 5.7, 0.3, false, false], [748, 11.8, 0.715, 0.57, 6, 5.9, 0.1, false, false], [749, 10.6, 0.56, 0.57, 5, 5.8, -0.8, false, false], [750, 10.0, 0.35, 0.54, 4, 5.5, -1.5, true, false], [751, 11.1, 0.21, 0.58, 7, 6.3, 0.7, false, false], [752, 11.8, 0.38, 0.65, 7, 6.6, 0.4, false, false], [753, 11.8, 0.31, 0.79, 7, 6.3, 0.7, false, false], [754, 10.9, 0.47, 0.58, 4, 6.0, -2.0, true, false], [755, 10.0, 0.61, 0.5, 6, 4.9, 1.1, false, false], [756, 9.5, 0.6, 0.55, 5, 5.3, -0.3, false, false], [757, 9.9, 0.56, 0.49, 5, 5.4, -0.4, false, false], [758, 11.4, 0.715, 0.65, 6, 5.9, 0.1, false, false], [759, 12.0, 0.31, 0.78, 6, 6.1, -0.1, false, true], [760, 10.5, 0.75, 0.64, 5, 5.8, -0.8, false, false], [761, 10.4, 0.8, 0.65, 6, 5.5, 0.5, false, false], [762, 12.1, 0.52, 0.79, 7, 6.4, 0.6, false, false], [763, 11.2, 0.57, 0.56, 6, 5.6, 0.4, false, false], [764, 9.3, 0.9, 0.68, 5, 4.9, 0.1, false, true], [765, 10.1, 0.34, 0.58, 5, 5.4, -0.4, false, false], [766, 9.7, 0.66, 0.57, 5, 5.3, -0.3, false, false], [767, 9.3, 0.45, 0.65, 6, 5.6, 0.4, false, false], [768, 9.8, 0.63, 0.58, 6, 5.2, 0.8, false, false], [769, 10.7, 0.59, 0.58, 6, 5.7, 0.3, false, false], [770, 12.5, 0.31, 0.77, 7, 6.7, 0.3, false, false], [771, 11.0, 1.02, 0.49, 3, 4.2, -1.2, false, true], [772, 11.8, 0.31, 0.69, 5, 6.7, -1.7, true, false], [773, 10.8, 0.635, 0.69, 7, 5.6, 1.4, false, false], [774, 10.8, 0.59, 0.59, 7, 5.2, 1.8, true, false], [775, 9.5, 0.58, 0.59, 5, 5.2, -0.2, false, false], [776, 11.0, 0.54, 0.71, 5, 5.8, -0.8, false, false], [777, 11.5, 0.56, 0.54, 6, 5.5, 0.5, false, false], [778, 10.8, 0.52, 0.59, 6, 5.6, 0.4, false, false], [779, 11.5, 0.305, 0.52, 6, 6.4, -0.4, false, false], [780, 13.2, 0.38, 0.57, 6, 6.6, -0.6, false, true], [781, 10.9, 0.28, 0.6, 6, 5.8, 0.2, false, false], [782, 12.2, 0.46, 0.62, 6, 6.4, -0.4, false, false], [783, 12.2, 0.395, 0.64, 7, 6.5, 0.5, false, false], [784, 11.9, 0.315, 0.67, 6, 6.9, -0.9, false, false], [785, 11.0, 0.715, 0.61, 5, 6.0, -1.0, false, true], [786, 10.1, 0.41, 0.64, 6, 6.0, 0.0, false, false], [787, 11.0, 0.36, 0.72, 6, 5.6, 0.4, false, false], [788, 11.8, 0.62, 0.89, 6, 6.5, -0.5, false, false], [789, 10.5, 0.41, 0.56, 5, 5.6, -0.6, false, false], [790, 11.2, 0.47, 0.8, 5, 6.6, -1.6, true, false], [791, 11.0, 0.22, 0.87, 7, 6.0, 1.0, false, false], [792, 10.2, 0.24, 0.9, 6, 6.1, -0.1, false, false], [793, 9.2, 0.67, 0.59, 4, 5.3, -1.3, false, false], [794, 12.0, 0.33, 0.73, 7, 7.2, -0.2, false, false], [795, 10.5, 0.61, 0.73, 5, 5.6, -0.6, false, false], [796, 9.8, 0.61, 0.65, 5, 5.5, -0.5, false, false], [797, 9.5, 0.4, 0.59, 6, 5.6, 0.4, false, false], [798, 11.8, 0.3, 0.72, 6, 6.1, -0.1, false, false], [799, 10.4, 0.63, 0.6, 4, 5.8, -1.8, true, false], [800, 12.9, 0.38, 0.72, 7, 6.6, 0.4, false, false], [801, 11.4, 0.46, 0.54, 5, 5.5, -0.5, false, false], [802, 12.4, 0.33, 0.76, 7, 6.8, 0.2, false, false], [803, 12.5, 0.27, 0.52, 7, 6.3, 0.7, false, false], [804, 10.0, 0.43, 0.64, 7, 5.8, 1.2, false, false], [805, 9.7, 0.5, 0.6, 7, 5.7, 1.3, false, false], [806, 12.1, 0.3, 0.64, 7, 6.4, 0.6, false, false], [807, 11.1, 0.44, 0.79, 7, 6.2, 0.8, false, false], [808, 12.0, 0.44, 0.99, 7, 6.7, 0.3, false, false], [809, 12.4, 0.28, 0.62, 7, 6.7, 0.3, false, false], [810, 11.9, 0.12, 0.76, 7, 6.6, 0.4, false, false], [811, 11.2, 0.31, 0.68, 7, 6.9, 0.1, false, false], [812, 12.1, 0.34, 0.69, 7, 6.8, 0.2, false, false], [813, 12.2, 0.43, 0.54, 6, 6.5, -0.5, false, false], [814, 10.4, 0.21, 0.67, 5, 5.9, -0.9, false, false], [815, 11.3, 0.36, 0.62, 6, 6.4, -0.4, false, false], [816, 11.1, 0.37, 0.58, 6, 5.7, 0.3, false, false], [817, 11.3, 0.57, 0.71, 7, 5.6, 1.4, false, false], [818, 10.0, 0.59, 0.61, 5, 5.7, -0.7, false, false], [819, 11.1, 0.47, 0.85, 6, 6.4, -0.4, false, false], [820, 9.3, 0.56, 0.62, 5, 5.8, -0.8, false, false], [821, 9.5, 0.57, 0.69, 5, 5.2, -0.2, false, false], [822, 11.2, 0.27, 0.69, 6, 6.3, -0.3, false, false], [823, 11.0, 0.34, 0.86, 6, 6.6, -0.6, false, false], [824, 11.9, 0.38, 0.58, 7, 6.5, 0.5, false, false], [825, 9.2, 0.66, 0.48, 5, 5.2, -0.2, false, false], [826, 12.2, 0.4, 0.6, 6, 6.3, -0.3, false, false], [827, 10.2, 0.56, 0.61, 5, 5.8, -0.8, false, false], [828, 10.9, 0.26, 0.87, 6, 6.5, -0.5, false, false], [829, 11.6, 0.38, 0.65, 7, 6.6, 0.4, false, false], [830, 10.7, 0.34, 0.63, 5, 6.3, -1.3, false, false], [831, 12.1, 0.33, 0.62, 7, 6.6, 0.4, false, false], [832, 9.4, 0.41, 0.52, 5, 5.5, -0.5, false, false], [833, 9.1, 0.59, 0.5, 5, 5.0, 0.0, false, false], [834, 11.3, 0.4, 0.49, 7, 5.8, 1.2, false, false], [835, 10.4, 0.45, 0.63, 5, 6.0, -1.0, false, false], [836, 10.5, 0.5, 0.71, 6, 6.0, 0.0, false, false], [837, 10.0, 0.86, 0.62, 5, 5.3, -0.3, false, false], [838, 12.9, 0.52, 0.82, 6, 6.8, -0.8, false, false], [839, 11.3, 0.58, 0.58, 6, 5.2, 0.8, false, false], [840, 11.4, 0.34, 0.55, 7, 6.2, 0.8, false, false], [841, 9.4, 0.36, 0.5, 5, 5.6, -0.6, false, false], [842, 9.4, 0.39, 0.49, 5, 5.5, -0.5, false, false], [843, 10.9, 0.295, 0.51, 6, 5.7, 0.3, false, false], [844, 9.4, 0.34, 0.48, 5, 5.5, -0.5, false, false], [845, 9.4, 0.4, 0.48, 6, 5.3, 0.7, false, false], [846, 9.4, 0.35, 0.43, 5, 5.1, -0.1, false, false], [847, 10.1, 0.6, 0.62, 6, 5.6, 0.4, false, false], [848, 12.8, 0.66, 0.63, 7, 5.8, 1.2, false, false], [849, 9.1, 0.84, 0.48, 6, 5.2, 0.8, false, false], [850, 12.9, 0.69, 0.53, 6, 5.5, 0.5, false, true], [851, 11.5, 0.43, 0.72, 7, 6.9, 0.1, false, false], [852, 10.6, 0.35, 0.82, 7, 6.2, 0.8, false, false], [853, 11.7, 0.29, 0.84, 7, 7.1, -0.1, false, false], [854, 12.8, 0.36, 0.55, 7, 6.6, 0.4, false, false], [855, 10.3, 0.43, 0.54, 5, 5.2, -0.2, false, false], [856, 11.7, 0.3, 0.84, 7, 7.1, -0.1, false, false], [857, 12.0, 0.35, 0.7, 7, 6.4, 0.6, false, false], [858, 10.9, 0.5, 0.68, 5, 5.6, -0.6, false, false], [859, 12.3, 0.28, 0.55, 7, 6.5, 0.5, false, false], [860, 10.4, 0.32, 0.55, 6, 5.8, 0.2, false, false], [861, 10.0, 1.005, 0.48, 5, 4.9, 0.1, false, false], [862, 10.0, 0.71, 0.58, 6, 5.3, 0.7, false, false], [863, 11.2, 0.58, 0.58, 6, 5.6, 0.4, false, false], [864, 11.4, 0.39, 0.84, 6, 6.7, -0.7, false, false], [865, 12.6, 0.38, 0.75, 7, 7.0, 0.0, false, false], [866, 12.7, 0.18, 0.44, 6, 6.2, -0.2, false, true], [867, 10.4, 0.5, 0.61, 5, 5.8, -0.8, false, false], [868, 11.9, 0.36, 0.53, 6, 6.6, -0.6, false, true], [869, 10.5, 0.51, 0.54, 5, 5.3, -0.3, false, false], [870, 12.3, 0.32, 0.55, 6, 6.6, -0.6, false, false], [871, 10.5, 0.58, 0.56, 7, 5.6, 1.4, false, false], [872, 10.4, 0.83, 0.6, 6, 5.6, 0.4, false, false], [873, 12.6, 0.31, 0.56, 6, 6.2, -0.2, false, false], [874, 11.6, 0.795, 0.52, 5, 5.6, -0.6, false, false], [875, 10.1, 0.34, 0.54, 6, 5.4, 0.6, false, false], [876, 11.5, 0.59, 0.55, 7, 5.7, 1.3, false, false], [877, 11.0, 0.55, 0.58, 7, 5.5, 1.5, true, false], [878, 9.6, 0.82, 0.53, 5, 4.5, 0.5, false, false], [879, 10.4, 0.57, 0.59, 6, 5.9, 0.1, false, false], [880, 9.7, 0.745, 0.47, 6, 5.0, 1.0, false, false], [881, 10.6, 0.37, 0.65, 7, 5.8, 1.2, false, false], [882, 12.5, 0.31, 0.59, 7, 6.2, 0.8, false, false], [883, 9.2, 0.91, 0.56, 5, 4.8, 0.2, false, false], [884, 12.6, 0.41, 0.77, 7, 6.7, 0.3, false, false], [885, 11.1, 0.5, 0.83, 6, 5.8, 0.2, false, false], [886, 10.2, 0.965, 0.67, 5, 5.5, -0.5, false, false], [887, 9.8, 0.49, 0.64, 6, 5.6, 0.4, false, false], [888, 10.9, 0.39, 0.81, 7, 6.3, 0.7, false, false], [889, 12.2, 0.39, 0.62, 6, 6.0, 0.0, false, false], [890, 11.4, 0.44, 0.58, 6, 5.8, 0.2, false, false], [891, 10.7, 0.78, 0.62, 6, 5.4, 0.6, false, false], [892, 10.4, 0.43, 0.64, 5, 5.6, -0.6, false, false], [893, 10.9, 0.49, 0.78, 6, 6.2, -0.2, false, false], [894, 10.8, 0.5, 0.77, 6, 6.2, -0.2, false, false], [895, 9.2, 0.46, 1.34, 5, 5.4, -0.4, false, true], [896, 12.9, 0.605, 0.55, 5, 5.8, -0.8, false, false], [897, 12.7, 0.33, 0.77, 7, 7.0, 0.0, false, false], [898, 9.1, 0.64, 0.62, 6, 5.0, 1.0, false, false], [899, 12.1, 0.48, 0.59, 7, 6.5, 0.5, false, false], [900, 9.1, 0.42, 0.57, 5, 5.2, -0.2, false, false], [901, 11.6, 0.53, 0.76, 7, 6.3, 0.7, false, false], [902, 9.9, 0.23, 0.7, 6, 6.0, 0.0, false, false], [903, 12.5, 0.4, 0.69, 8, 6.9, 1.1, false, false], [904, 11.4, 0.38, 0.64, 6, 6.4, -0.4, false, false], [905, 11.8, 0.29, 0.63, 6, 6.7, -0.7, false, false], [906, 11.8, 0.74, 0.57, 6, 5.7, 0.3, false, false], [907, 10.2, 0.61, 0.6, 6, 5.4, 0.6, false, false], [908, 12.5, 0.52, 0.72, 7, 6.4, 0.6, false, false], [909, 10.9, 0.31, 0.83, 7, 6.3, 0.7, false, false], [910, 10.8, 0.62, 0.62, 5, 5.6, -0.6, false, false], [911, 11.1, 0.33, 0.89, 7, 6.6, 0.4, false, false], [912, 9.2, 0.77, 0.58, 5, 5.2, -0.2, false, false], [913, 9.5, 0.35, 0.58, 6, 5.6, 0.4, false, false], [914, 10.7, 0.62, 0.58, 6, 5.3, 0.7, false, false], [915, 10.2, 0.25, 0.86, 7, 5.9, 1.1, false, false], [916, 11.4, 0.32, 0.73, 6, 6.5, -0.5, false, false], [917, 11.0, 0.37, 0.58, 5, 5.9, -0.9, false, false], [918, 12.3, 0.3, 0.51, 7, 6.2, 0.8, false, true], [919, 11.8, 0.27, 0.51, 6, 6.1, -0.1, false, false], [920, 12.3, 0.3, 0.51, 7, 6.2, 0.8, false, true], [921, 9.5, 0.38, 0.59, 6, 5.7, 0.3, false, false], [922, 12.0, 0.42, 0.77, 6, 6.5, -0.5, false, false], [923, 9.6, 0.48, 0.49, 5, 5.2, -0.2, false, false], [924, 11.6, 0.34, 0.66, 7, 6.6, 0.4, false, false], [925, 11.2, 0.19, 0.69, 6, 6.4, -0.4, false, false], [926, 9.9, 0.41, 0.76, 7, 5.9, 1.1, false, false], [927, 11.8, 0.26, 0.63, 8, 6.0, 2.0, true, false], [928, 11.4, 0.34, 0.6, 6, 6.0, 0.0, false, false], [929, 11.5, 0.54, 0.59, 6, 5.6, 0.4, false, false], [930, 12.0, 0.31, 0.86, 7, 6.7, 0.3, false, false], [931, 10.8, 0.725, 0.49, 6, 5.2, 0.8, false, false], [932, 10.5, 0.4, 0.5, 5, 5.4, -0.4, false, false], [933, 9.4, 0.52, 0.52, 5, 5.5, -0.5, false, false], [934, 12.5, 0.31, 0.81, 7, 6.2, 0.8, false, true], [935, 12.4, 0.34, 0.78, 6, 7.0, -1.0, false, false], [936, 12.0, 0.49, 0.63, 6, 6.4, -0.4, false, false], [937, 11.2, 0.48, 0.54, 6, 5.7, 0.3, false, false], [938, 12.4, 0.48, 0.66, 6, 6.7, -0.7, false, false], [939, 12.8, 0.57, 0.6, 5, 5.7, -0.7, false, false], [940, 12.3, 0.23, 0.54, 6, 6.3, -0.3, false, false], [941, 11.7, 0.3, 0.85, 7, 6.8, 0.2, false, false], [942, 9.5, 0.78, 0.49, 5, 4.5, 0.5, false, false], [943, 10.8, 0.47, 0.76, 6, 5.2, 0.8, false, true], [944, 10.0, 0.53, 0.64, 6, 5.6, 0.4, false, false], [945, 12.3, 0.42, 0.64, 7, 6.3, 0.7, false, false], [946, 11.0, 0.33, 0.71, 6, 6.6, -0.6, false, false], [947, 9.5, 0.24, 0.59, 6, 5.7, 0.3, false, false], [948, 13.6, 0.4, 0.66, 6, 6.5, -0.5, false, true], [949, 11.3, 0.69, 0.6, 6, 5.6, 0.4, false, false], [950, 13.3, 0.39, 0.53, 6, 5.9, 0.1, false, false], [951, 12.9, 0.66, 0.58, 5, 5.9, -0.9, false, false], [952, 13.1, 0.54, 0.72, 8, 6.6, 1.4, false, false], [953, 12.3, 0.5, 0.55, 6, 5.9, 0.1, false, false], [954, 12.3, 0.47, 0.48, 6, 5.7, 0.3, false, true], [955, 11.2, 0.4, 0.65, 6, 6.1, -0.1, false, false], [956, 11.5, 0.58, 0.62, 4, 6.3, -2.3, true, false], [957, 11.3, 0.24, 0.59, 7, 6.0, 1.0, false, false], [958, 13.5, 0.29, 0.54, 6, 6.5, -0.5, false, true], [959, 11.5, 0.76, 0.6, 6, 5.9, 0.1, false, false], [960, 10.0, 0.43, 0.68, 5, 5.7, -0.7, false, false], [961, 10.5, 0.43, 0.69, 6, 5.8, 0.2, false, false], [962, 10.4, 0.6, 0.63, 6, 5.2, 0.8, false, false], [963, 9.5, 0.19, 0.44, 5, 5.3, -0.3, false, true], [964, 13.6, 0.36, 0.88, 7, 6.9, 0.1, false, true], [965, 11.2, 0.48, 0.68, 7, 5.4, 1.6, true, false], [966, 11.8, 0.28, 0.74, 7, 7.0, 0.0, false, false], [967, 11.9, 0.25, 0.6, 6, 5.9, 0.1, false, false], [968, 11.4, 0.52, 0.76, 6, 6.1, -0.1, false, false], [969, 9.1, 0.41, 0.58, 5, 5.2, -0.2, false, false], [970, 9.5, 0.51, 0.64, 6, 5.3, 0.7, false, false], [971, 9.5, 0.4, 0.65, 6, 5.5, 0.5, false, false], [972, 11.0, 0.38, 0.85, 6, 5.7, 0.3, false, false], [973, 11.4, 0.45, 0.65, 6, 5.7, 0.3, false, false], [974, 10.0, 0.22, 0.82, 6, 6.2, -0.2, false, false], [975, 10.1, 0.32, 0.62, 5, 5.5, -0.5, false, false], [976, 10.4, 0.2, 0.81, 6, 6.3, -0.3, false, false], [977, 9.8, 0.5, 0.87, 6, 5.2, 0.8, false, true], [978, 11.8, 0.41, 0.49, 7, 6.0, 1.0, false, false], [979, 11.6, 0.39, 0.66, 6, 6.3, -0.3, false, false], [980, 12.0, 0.35, 0.52, 6, 6.2, -0.2, false, false], [981, 12.8, 0.33, 0.76, 7, 7.1, -0.1, false, false], [982, 12.5, 0.58, 0.65, 6, 6.0, 0.0, false, false], [983, 9.8, 0.6, 0.53, 5, 5.2, -0.2, false, false], [984, 11.1, 0.42, 0.66, 6, 5.9, 0.1, false, false], [985, 11.4, 0.58, 0.68, 6, 6.0, 0.0, false, false], [986, 11.8, 0.18, 0.76, 7, 6.2, 0.8, false, false], [987, 12.9, 0.51, 0.87, 7, 6.7, 0.3, false, false], [988, 10.6, 0.41, 1.16, 6, 6.1, -0.1, false, true], [989, 10.8, 0.41, 0.67, 5, 5.5, -0.5, false, false], [990, 11.1, 0.36, 0.72, 7, 6.4, 0.6, false, false], [991, 10.2, 0.45, 0.75, 6, 6.1, -0.1, false, false], [992, 11.8, 0.32, 0.71, 7, 7.1, -0.1, false, false], [993, 10.0, 0.785, 0.67, 5, 5.2, -0.2, false, false], [994, 9.4, 0.44, 1.1, 5, 5.3, -0.3, false, true], [995, 10.2, 0.54, 0.98, 5, 5.7, -0.7, false, false], [996, 12.4, 0.33, 0.88, 7, 6.6, 0.4, false, false], [997, 12.0, 0.34, 0.56, 6, 6.2, -0.2, false, false], [998, 11.5, 0.5, 0.62, 6, 6.1, -0.1, false, false], [999, 10.5, 0.36, 0.67, 6, 6.1, -0.1, false, false], [1000, 10.8, 0.59, 0.68, 6, 5.6, 0.4, false, false], [1001, 12.3, 0.42, 0.74, 6, 7.1, -1.1, false, false], [1002, 9.5, 0.36, 0.62, 6, 5.6, 0.4, false, false], [1003, 11.5, 0.61, 0.7, 6, 6.0, 0.0, false, false], [1004, 11.2, 0.88, 0.5, 4, 5.3, -1.3, false, false], [1005, 12.7, 0.66, 0.66, 7, 5.5, 1.5, true, false], [1006, 11.4, 0.915, 0.73, 5, 6.0, -1.0, false, false], [1007, 11.0, 0.35, 0.81, 6, 6.5, -0.5, false, false], [1008, 11.4, 0.39, 0.46, 5, 6.3, -1.3, false, false], [1009, 10.5, 0.4, 0.86, 6, 6.0, 0.0, false, false], [1010, 9.3, 0.66, 0.6, 5, 5.1, -0.1, false, false], [1011, 10.9, 0.64, 0.7, 5, 5.6, -0.6, false, false], [1012, 11.9, 0.43, 0.46, 6, 6.1, -0.1, false, false], [1013, 12.2, 0.8, 0.5, 5, 5.4, -0.4, false, false], [1014, 9.6, 0.955, 0.44, 4, 5.0, -1.0, false, false], [1015, 12.5, 0.4, 0.57, 6, 6.4, -0.4, false, false], [1016, 10.8, 0.885, 0.51, 5, 5.1, -0.1, false, true], [1017, 12.4, 0.25, 0.8, 7, 6.6, 0.4, false, false], [1018, 10.8, 0.885, 0.51, 5, 5.1, -0.1, false, true], [1019, 9.5, 0.745, 0.59, 6, 5.0, 1.0, false, false], [1020, 9.5, 0.43, 0.6, 6, 5.4, 0.6, false, false], [1021, 9.5, 0.58, 0.58, 6, 5.3, 0.7, false, false], [1022, 9.8, 0.57, 0.54, 6, 4.9, 1.1, false, false], [1023, 10.9, 0.26, 0.79, 6, 6.2, -0.2, false, false], [1024, 11.2, 0.34, 0.54, 7, 6.3, 0.7, false, false], [1025, 11.7, 0.42, 0.69, 8, 6.7, 1.3, false, false], [1026, 9.4, 0.74, 0.55, 5, 5.3, -0.3, false, false], [1027, 11.0, 0.36, 0.85, 7, 6.4, 0.6, false, false], [1028, 10.0, 0.72, 0.94, 5, 5.1, -0.1, false, true], [1029, 11.2, 0.39, 0.87, 7, 6.8, 0.2, false, false], [1030, 10.4, 0.65, 0.62, 6, 5.4, 0.6, false, false], [1031, 9.3, 0.44, 0.62, 5, 5.4, -0.4, false, false], [1032, 10.5, 0.38, 0.75, 6, 6.1, -0.1, false, false], [1033, 10.4, 0.33, 0.48, 6, 5.7, 0.3, false, false], [1034, 11.3, 0.27, 0.56, 6, 6.0, 0.0, false, false], [1035, 9.5, 0.57, 0.69, 6, 5.5, 0.5, false, false], [1036, 12.0, 0.34, 0.81, 6, 6.5, -0.5, false, false], [1037, 10.6, 0.4, 0.69, 6, 6.1, -0.1, false, false], [1038, 10.9, 0.39, 0.83, 6, 6.5, -0.5, false, false], [1039, 11.5, 0.32, 0.77, 6, 5.9, 0.1, false, true], [1040, 9.6, 0.53, 0.46, 6, 5.0, 1.0, false, false], [1041, 12.0, 0.36, 0.76, 6, 6.6, -0.6, false, false], [1042, 10.3, 0.39, 0.82, 6, 5.8, 0.2, false, false], [1043, 9.4, 0.46, 0.51, 5, 5.2, -0.2, false, false], [1044, 9.2, 0.58, 0.47, 5, 5.0, 0.0, false, false], [1045, 9.6, 0.58, 0.72, 5, 5.6, -0.6, false, false], [1046, 13.6, 0.42, 0.73, 7, 6.6, 0.4, false, true], [1047, 9.5, 0.43, 0.64, 5, 5.7, -0.7, false, false], [1048, 11.8, 0.18, 0.78, 6, 6.6, -0.6, false, false], [1049, 10.8, 0.815, 0.62, 5, 5.4, -0.4, false, false], [1050, 9.3, 0.23, 0.49, 4, 5.5, -1.5, true, false], [1051, 12.8, 0.75, 0.4, 6, 5.3, 0.7, false, false], [1052, 11.5, 0.33, 0.56, 4, 5.8, -1.8, true, false], [1053, 9.4, 0.55, 0.64, 6, 5.7, 0.3, false, false], [1054, 9.6, 0.73, 0.46, 4, 4.9, -0.9, false, false], [1055, 11.8, 0.67, 0.56, 4, 5.3, -1.3, false, false], [1056, 9.3, 0.61, 0.4, 5, 5.0, 0.0, false, false], [1057, 9.8, 0.37, 0.59, 5, 5.6, -0.6, false, false], [1058, 12.2, 0.4, 0.6, 6, 6.0, 0.0, false, false], [1059, 9.5, 0.56, 0.62, 5, 5.2, -0.2, false, false], [1060, 10.3, 0.29, 0.54, 6, 5.4, 0.6, false, true], [1061, 10.5, 0.55, 0.68, 5, 5.6, -0.6, false, false], [1062, 10.0, 0.74, 0.48, 5, 5.1, -0.1, false, false], [1063, 11.1, 0.41, 0.75, 6, 6.6, -0.6, false, false], [1064, 10.9, 0.6, 0.61, 6, 5.7, 0.3, false, false], [1065, 9.8, 0.58, 0.59, 5, 5.2, -0.2, false, false], [1066, 9.8, 0.72, 0.58, 5, 5.2, -0.2, false, true], [1067, 9.5, 0.66, 0.58, 5, 5.0, 0.0, false, false], [1068, 10.9, 0.7, 0.69, 5, 6.0, -1.0, false, false], [1069, 11.0, 0.64, 0.45, 5, 5.4, -0.4, false, false], [1070, 9.2, 0.59, 0.42, 5, 5.0, 0.0, false, false], [1071, 11.0, 0.58, 0.7, 6, 5.7, 0.3, false, false], [1072, 11.3, 0.64, 0.63, 6, 5.8, 0.2, false, true], [1073, 9.3, 0.635, 1.15, 5, 5.3, -0.3, false, true], [1074, 11.2, 1.02, 0.55, 4, 5.2, -1.2, false, true], [1075, 9.8, 0.45, 0.58, 5, 5.4, -0.4, false, false], [1076, 9.6, 0.78, 0.46, 4, 4.9, -0.9, false, false], [1077, 11.8, 0.37, 0.72, 6, 6.4, -0.4, false, false], [1078, 10.3, 0.57, 0.6, 6, 5.5, 0.5, false, false], [1079, 11.4, 0.43, 0.87, 6, 6.7, -0.7, false, false], [1080, 9.5, 0.41, 0.55, 6, 5.6, 0.4, false, false], [1081, 14.0, 0.49, 0.82, 8, 6.8, 1.2, false, true], [1082, 14.0, 0.38, 0.75, 6, 7.0, -1.0, false, true], [1083, 11.7, 0.44, 0.57, 6, 5.7, 0.3, false, false], [1084, 11.2, 0.46, 0.53, 5, 5.6, -0.6, false, false], [1085, 9.3, 0.58, 0.43, 5, 5.0, 0.0, false, false], [1086, 11.2, 0.58, 0.53, 6, 5.4, 0.6, false, false], [1087, 9.5, 0.715, 0.54, 6, 5.4, 0.6, false, false], [1088, 12.0, 0.4, 0.56, 4, 6.8, -2.8, true, false], [1089, 9.7, 0.69, 0.6, 6, 5.0, 1.0, false, false], [1090, 11.5, 0.3, 0.57, 7, 6.3, 0.7, false, false], [1091, 10.4, 0.46, 0.64, 6, 5.4, 0.6, false, false], [1092, 10.9, 0.765, 0.68, 6, 5.6, 0.4, false, false], [1093, 10.2, 0.63, 0.63, 6, 5.2, 0.8, false, false], [1094, 10.9, 0.42, 0.56, 5, 5.7, -0.7, false, false], [1095, 10.5, 0.37, 0.57, 5, 5.8, -0.8, false, false], [1096, 12.4, 0.16, 0.54, 6, 6.4, -0.4, false, false], [1097, 13.0, 0.6, 0.37, 5, 5.6, -0.6, false, false], [1098, 10.2, 0.6, 1.17, 5, 5.3, -0.3, false, true], [1099, 11.0, 0.74, 0.59, 5, 5.5, -0.5, false, false], [1100, 10.9, 0.635, 0.75, 6, 5.7, 0.3, false, false], [1101, 12.4, 0.395, 0.67, 6, 6.4, -0.4, false, false], [1102, 9.7, 0.755, 0.49, 4, 5.1, -1.1, false, false], [1103, 9.5, 0.63, 0.45, 5, 5.2, -0.2, false, false], [1104, 12.1, 0.53, 0.61, 6, 6.1, -0.1, false, false], [1105, 12.2, 0.6, 0.56, 6, 5.5, 0.5, false, true], [1106, 10.9, 1.58, 0.4, 3, 4.6, -1.6, true, true], [1107, 12.5, 0.645, 0.61, 6, 5.9, 0.1, false, false], [1108, 11.7, 0.86, 0.74, 6, 6.0, 0.0, false, false], [1109, 11.2, 0.37, 0.8, 6, 6.8, -0.8, false, false], [1110, 11.2, 0.28, 0.66, 5, 6.3, -1.3, false, false], [1111, 9.2, 0.79, 0.44, 5, 5.0, 0.0, false, false], [1112, 9.8, 0.61, 0.53, 5, 5.3, -0.3, false, false], [1113, 10.1, 0.69, 0.62, 5, 5.3, -0.3, false, false], [1114, 11.1, 0.68, 0.52, 4, 5.6, -1.6, true, false], [1115, 9.2, 0.62, 0.61, 5, 5.2, -0.2, false, false], [1116, 12.8, 0.51, 0.59, 6, 6.1, -0.1, false, false], [1117, 10.5, 1.18, 0.47, 5, 4.9, 0.1, false, true], [1118, 10.1, 0.36, 0.54, 6, 5.4, 0.6, false, false], [1119, 10.1, 0.36, 0.53, 6, 5.4, 0.6, false, false], [1120, 9.8, 0.63, 0.58, 6, 5.2, 0.8, false, false], [1121, 12.5, 0.74, 0.59, 6, 5.4, 0.6, false, false], [1122, 11.9, 0.44, 0.69, 6, 6.4, -0.4, false, false], [1123, 9.1, 0.76, 1.33, 6, 5.2, 0.8, false, true], [1124, 10.1, 0.66, 0.66, 5, 5.4, -0.4, false, false], [1125, 12.5, 0.74, 0.59, 6, 5.4, 0.6, false, false], [1126, 11.4, 0.34, 0.55, 5, 6.4, -1.4, false, false], [1127, 11.0, 0.36, 0.82, 7, 6.3, 0.7, false, false], [1128, 10.6, 0.46, 0.6, 6, 5.4, 0.6, false, false], [1129, 9.3, 0.52, 0.52, 5, 5.3, -0.3, false, false], [1130, 9.8, 0.6, 0.56, 6, 5.2, 0.8, false, false], [1131, 9.2, 0.87, 0.46, 5, 5.2, -0.2, false, false], [1132, 9.7, 0.39, 0.43, 6, 5.3, 0.7, false, false], [1133, 9.6, 0.775, 0.51, 5, 5.1, -0.1, false, false], [1134, 10.0, 0.835, 0.52, 5, 5.4, -0.4, false, true], [1135, 12.6, 0.58, 0.66, 6, 6.5, -0.5, false, false], [1136, 9.5, 0.5, 0.45, 5, 5.5, -0.5, false, false], [1137, 10.5, 0.51, 0.54, 6, 5.6, 0.4, false, false], [1138, 10.4, 0.54, 0.51, 6, 5.6, 0.4, false, false], [1139, 11.0, 0.42, 0.53, 5, 5.7, -0.7, false, false], [1140, 10.2, 0.44, 0.53, 6, 5.2, 0.8, false, false], [1141, 11.4, 0.59, 0.56, 5, 5.4, -0.4, false, false], [1142, 9.5, 0.655, 0.39, 5, 5.1, -0.1, false, false], [1143, 10.8, 0.57, 0.52, 5, 5.8, -0.8, false, false], [1144, 10.0, 0.6, 0.57, 5, 5.4, -0.4, false, false], [1145, 11.8, 0.62, 0.51, 6, 5.5, 0.5, false, false], [1146, 10.3, 0.645, 0.46, 5, 5.2, -0.2, false, false], [1147, 10.0, 0.58, 0.52, 5, 5.8, -0.8, false, false], [1148, 10.1, 0.32, 0.44, 5, 5.6, -0.6, false, false], [1149, 10.1, 0.34, 0.44, 5, 5.4, -0.4, false, false], [1150, 11.1, 0.43, 0.59, 6, 5.6, 0.4, false, false], [1151, 9.5, 0.64, 0.5, 5, 5.1, -0.1, false, true], [1152, 10.033, 0.475, 0.65, 6, 5.6, 0.4, false, false], [1153, 10.9, 0.54, 0.56, 5, 5.2, -0.2, false, false], [1154, 10.1, 0.85, 0.54, 5, 5.3, -0.3, false, false], [1155, 9.8, 0.83, 0.48, 4, 5.5, -1.5, true, false], [1156, 11.8, 0.605, 0.53, 6, 5.8, 0.2, false, false], [1157, 9.5, 0.5, 0.62, 5, 5.8, -0.8, false, false], [1158, 9.8, 0.74, 0.5, 5, 5.2, -0.2, false, false], [1159, 10.5, 0.54, 1.18, 6, 5.1, 0.9, false, true], [1160, 9.8, 0.77, 0.5, 6, 5.1, 0.9, false, false], [1161, 10.4, 0.61, 0.37, 4, 5.4, -1.4, false, false], [1162, 9.2, 0.78, 1.17, 5, 5.2, -0.2, false, true], [1163, 11.6, 0.58, 1.03, 6, 6.5, -0.5, false, true], [1164, 9.3, 0.75, 0.45, 5, 5.2, -0.2, false, false], [1165, 9.8, 0.815, 0.51, 3, 5.4, -2.4, true, true], [1166, 9.9, 0.56, 0.52, 5, 5.3, -0.3, false, false], [1167, 10.0, 0.885, 0.46, 5, 4.8, 0.2, false, false], [1168, 12.2, 0.49, 0.62, 6, 6.0, 0.0, false, false], [1169, 9.9, 0.45, 0.51, 6, 5.5, 0.5, false, false], [1170, 10.8, 0.57, 0.62, 6, 5.8, 0.2, false, false], [1171, 9.6, 0.83, 0.45, 5, 4.9, 0.1, false, false], [1172, 9.9, 0.6, 0.49, 5, 5.0, 0.0, false, false], [1173, 9.5, 0.755, 0.5, 5, 5.4, -0.4, false, false], [1174, 9.2, 0.81, 0.42, 5, 5.1, -0.1, false, false], [1175, 9.6, 0.64, 0.58, 5, 5.7, -0.7, false, false], [1176, 10.3, 0.64, 0.68, 5, 5.4, -0.4, false, false], [1177, 9.7, 0.48, 0.53, 5, 5.1, -0.1, false, false], [1178, 12.5, 0.49, 0.59, 6, 6.0, 0.0, false, false], [1179, 11.0, 0.64, 0.58, 5, 5.6, -0.6, false, false], [1180, 9.8, 0.62, 0.48, 5, 5.2, -0.2, false, false], [1181, 10.2, 0.52, 0.48, 5, 5.2, -0.2, false, false], [1182, 9.2, 0.57, 0.48, 5, 5.2, -0.2, false, false], [1183, 9.55, 0.685, 0.65, 6, 5.1, 0.9, false, false], [1184, 9.55, 0.675, 0.65, 5, 5.3, -0.3, false, false], [1185, 9.9, 0.59, 0.52, 5, 5.3, -0.3, false, false], [1186, 10.2, 0.6, 0.62, 7, 5.4, 1.6, true, false], [1187, 11.1, 0.67, 0.72, 6, 6.0, 0.0, false, false], [1188, 9.9, 0.69, 0.51, 5, 5.0, 0.0, false, true], [1189, 11.9, 0.3, 0.82, 6, 6.7, -0.7, false, false], [1190, 10.0, 0.33, 1.1, 8, 6.5, 1.5, true, true], [1191, 10.7, 0.5, 0.62, 6, 5.8, 0.2, false, false], [1192, 11.3, 0.28, 0.9, 7, 6.9, 0.1, false, false], [1193, 10.9, 0.24, 0.94, 6, 6.6, -0.6, false, false], [1194, 10.7, 0.51, 0.93, 6, 6.0, 0.0, false, false], [1195, 12.4, 0.29, 1.01, 7, 6.6, 0.4, false, true], [1196, 11.9, 0.96, 0.44, 6, 5.2, 0.8, false, false], [1197, 10.6, 0.47, 0.73, 6, 6.3, -0.3, false, false], [1198, 10.1, 0.57, 0.9, 5, 5.5, -0.5, false, false], [1199, 9.6, 0.32, 0.78, 5, 6.1, -1.1, false, false], [1200, 9.4, 0.58, 0.84, 5, 5.5, -0.5, false, false], [1201, 12.1, 0.34, 0.77, 7, 6.7, 0.3, false, false], [1202, 9.8, 0.53, 0.46, 5, 5.5, -0.5, false, false], [1203, 9.9, 0.64, 0.45, 5, 5.0, 0.0, false, true], [1204, 9.4, 0.4, 0.58, 5, 5.6, -0.6, false, false], [1205, 11.4, 0.54, 0.84, 6, 6.1, -0.1, false, false], [1206, 11.0, 0.53, 0.67, 4, 5.9, -1.9, true, true], [1207, 9.6, 0.26, 0.7, 6, 6.0, 0.0, false, false], [1208, 12.1, 0.23, 0.71, 6, 6.0, 0.0, false, false], [1209, 11.2, 0.41, 0.58, 5, 6.1, -1.1, false, false], [1210, 11.0, 0.64, 0.63, 5, 5.9, -0.9, false, false], [1211, 11.3, 0.18, 0.93, 5, 6.6, -1.6, true, false], [1212, 10.4, 0.41, 0.62, 5, 5.2, -0.2, false, false], [1213, 9.9, 0.43, 0.54, 6, 5.4, 0.6, false, false], [1214, 11.7, 0.44, 0.85, 6, 6.1, -0.1, false, false], [1215, 10.1, 0.4, 0.74, 7, 6.2, 0.8, false, false], [1216, 9.0, 0.54, 0.77, 6, 5.1, 0.9, false, true], [1217, 8.5, 0.38, 0.65, 5, 4.9, 0.1, false, true], [1218, 11.1, 0.915, 0.54, 5, 4.8, 0.2, false, false], [1219, 10.3, 0.59, 0.47, 5, 5.0, 0.0, false, false], [1220, 11.067, 0.67, 0.68, 6, 5.7, 0.3, false, false], [1221, 11.3, 0.37, 0.73, 7, 6.8, 0.2, false, false], [1222, 9.567, 0.785, 0.52, 6, 5.1, 0.9, false, false], [1223, 9.8, 0.63, 0.75, 5, 5.4, -0.4, false, false], [1224, 11.7, 0.58, 0.49, 5, 5.7, -0.7, false, false], [1225, 11.1, 0.67, 0.68, 6, 5.7, 0.3, false, false], [1226, 9.6, 0.785, 0.52, 6, 5.2, 0.8, false, false], [1227, 9.7, 0.67, 0.74, 5, 5.4, -0.4, false, false], [1228, 9.7, 0.58, 0.73, 5, 5.5, -0.5, false, false], [1229, 11.3, 0.38, 0.76, 8, 6.5, 1.5, true, false], [1230, 11.0, 0.32, 0.78, 7, 6.3, 0.7, false, false], [1231, 11.6, 0.58, 0.76, 7, 6.3, 0.7, false, false], [1232, 9.0, 0.49, 0.58, 5, 5.3, -0.3, false, false], [1233, 10.9, 0.45, 0.69, 6, 6.2, -0.2, false, false], [1234, 10.9, 0.9, 0.63, 6, 5.3, 0.7, false, false], [1235, 10.55, 0.54, 0.5, 6, 5.8, 0.2, false, false], [1236, 10.5, 0.29, 0.6, 5, 6.1, -1.1, false, false], [1237, 11.9, 0.2, 0.8, 7, 6.7, 0.3, false, false], [1238, 10.4, 0.42, 0.68, 6, 5.5, 0.5, false, false], [1239, 10.0, 0.785, 0.61, 4, 5.1, -1.1, false, false], [1240, 10.4, 0.64, 0.58, 6, 5.8, 0.2, false, false], [1241, 10.8, 0.63, 0.53, 6, 5.5, 0.5, false, false], [1242, 9.7, 0.59, 0.67, 5, 5.3, -0.3, false, false], [1243, 10.0, 0.48, 0.65, 7, 5.4, 1.6, true, false], [1244, 11.0, 1.04, 0.57, 4, 5.0, -1.0, false, true], [1245, 9.7, 0.98, 0.55, 3, 5.0, -2.0, true, false], [1246, 9.7, 0.69, 0.47, 5, 5.2, -0.2, false, false], [1247, 12.6, 0.7, 0.52, 5, 5.4, -0.4, false, false], [1248, 11.1, 0.35, 0.79, 6, 6.0, 0.0, false, false], [1249, 11.0, 0.6, 0.54, 5, 5.7, -0.7, false, false], [1250, 8.8, 0.5, 0.75, 5, 5.0, 0.0, false, true], [1251, 13.567, 0.47, 0.88, 7, 6.8, 0.2, false, true], [1252, 13.6, 0.47, 0.88, 7, 6.8, 0.2, false, true], [1253, 10.2, 0.875, 0.52, 3, 4.5, -1.5, true, false], [1254, 10.6, 0.28, 0.68, 5, 6.1, -1.1, false, false], [1255, 10.1, 0.62, 0.62, 4, 5.6, -1.6, true, false], [1256, 10.3, 0.58, 0.57, 4, 5.4, -1.4, false, false], [1257, 10.7, 0.33, 0.61, 5, 6.1, -1.1, false, false], [1258, 10.9, 0.91, 0.64, 4, 5.3, -1.3, false, false], [1259, 9.7, 0.655, 0.55, 5, 5.4, -0.4, false, false], [1260, 10.3, 0.68, 0.6, 5, 5.8, -0.8, false, false], [1261, 10.6, 0.64, 0.78, 5, 6.2, -1.2, false, false], [1262, 11.4, 0.54, 0.58, 5, 5.3, -0.3, false, false], [1263, 10.8, 0.57, 0.76, 6, 5.9, 0.1, false, false], [1264, 12.4, 0.22, 0.56, 6, 6.4, -0.4, false, false], [1265, 11.95, 0.65, 0.54, 5, 5.1, -0.1, false, false], [1266, 9.7, 0.54, 0.59, 5, 5.2, -0.2, false, true], [1267, 10.0, 0.31, 0.7, 7, 5.7, 1.3, false, false], [1268, 10.6, 0.43, 0.81, 6, 6.2, -0.2, false, false], [1269, 11.5, 0.74, 0.63, 6, 5.8, 0.2, false, false], [1270, 10.8, 0.895, 0.58, 6, 5.1, 0.9, false, false], [1271, 9.6, 0.725, 0.53, 5, 4.9, 0.1, false, false], [1272, 9.4, 0.82, 0.53, 5, 5.4, -0.4, false, false], [1273, 9.8, 0.585, 0.54, 5, 5.3, -0.3, false, false], [1274, 11.0, 0.44, 0.69, 6, 6.3, -0.3, false, false], [1275, 11.4, 0.38, 0.55, 6, 6.5, -0.5, false, false], [1276, 9.95, 0.76, 0.63, 3, 5.2, -2.2, true, false], [1277, 10.8, 0.81, 0.66, 6, 5.3, 0.7, false, false], [1278, 10.6, 0.27, 0.72, 6, 6.2, -0.2, false, false], [1279, 11.1, 0.18, 0.7, 5, 6.9, -1.9, true, false], [1280, 9.7, 0.36, 0.77, 6, 6.0, 0.0, false, false], [1281, 9.8, 0.69, 0.67, 5, 5.5, -0.5, false, false], [1282, 10.4, 0.79, 0.65, 6, 4.9, 1.1, false, false], [1283, 10.5, 0.56, 0.6, 6, 5.4, 0.6, false, false], [1284, 9.233, 0.84, 0.72, 6, 5.4, 0.6, false, false], [1285, 9.25, 0.84, 0.72, 6, 5.4, 0.6, false, false], [1286, 10.6, 0.32, 0.97, 5, 6.4, -1.4, false, false], [1287, 10.3, 0.53, 0.83, 6, 5.8, 0.2, false, false], [1288, 10.5, 0.47, 0.63, 5, 5.9, -0.9, false, false], [1289, 10.2, 0.7, 0.58, 5, 5.5, -0.5, false, false], [1290, 9.05, 0.48, 0.43, 4, 5.5, -1.5, true, false], [1291, 10.4, 0.48, 0.6, 5, 5.5, -0.5, false, false], [1292, 10.0, 0.42, 0.78, 6, 5.6, 0.4, false, false], [1293, 9.7, 0.48, 0.64, 5, 5.7, -0.7, false, false], [1294, 9.6, 0.47, 0.65, 6, 5.6, 0.4, false, false], [1295, 10.8, 0.53, 0.66, 6, 5.9, 0.1, false, false], [1296, 10.1, 0.29, 0.67, 6, 6.0, 0.0, false, false], [1297, 10.2, 0.69, 0.6, 6, 5.2, 0.8, false, false], [1298, 11.3, 0.44, 0.69, 6, 6.1, -0.1, false, false], [1299, 10.2, 0.705, 0.66, 5, 5.8, -0.8, false, false], [1300, 9.9, 0.53, 0.68, 6, 5.9, 0.1, false, false], [1301, 9.0, 0.39, 0.61, 5, 5.5, -0.5, false, false], [1302, 11.7, 0.56, 0.62, 7, 6.0, 1.0, false, false], [1303, 9.7, 0.55, 0.59, 6, 5.4, 0.6, false, false], [1304, 10.3, 0.53, 0.68, 6, 5.7, 0.3, false, false], [1305, 10.2, 0.58, 0.64, 6, 5.8, 0.2, false, false], [1306, 12.0, 0.64, 0.63, 5, 6.1, -1.1, false, false], [1307, 9.9, 0.39, 0.78, 5, 5.9, -0.9, false, false], [1308, 11.6, 0.52, 0.63, 6, 6.0, 0.0, false, false], [1309, 10.9, 0.25, 0.76, 7, 6.4, 0.6, false, false], [1310, 10.75, 0.855, 0.56, 6, 5.3, 0.7, false, false], [1311, 10.4, 0.44, 0.57, 6, 5.6, 0.4, false, false], [1312, 11.2, 0.37, 0.81, 7, 6.7, 0.3, false, false], [1313, 10.1, 0.63, 0.64, 6, 5.6, 0.4, false, false], [1314, 10.2, 0.57, 0.61, 5, 5.7, -0.7, false, false], [1315, 12.1, 0.6, 0.51, 5, 5.6, -0.6, false, false], [1316, 10.4, 0.4, 0.58, 5, 5.8, -0.8, false, false], [1317, 11.4, 0.36, 0.7, 8, 6.6, 1.4, false, false], [1318, 9.5, 0.68, 0.53, 5, 5.0, 0.0, false, false], [1319, 9.4, 0.67, 0.54, 5, 5.0, 0.0, false, false], [1320, 11.3, 0.68, 0.66, 6, 5.7, 0.3, false, false], [1321, 9.4, 0.735, 0.6, 5, 5.0, 0.0, false, false], [1322, 11.0, 0.855, 0.6, 6, 5.3, 0.7, false, false], [1323, 10.55, 0.56, 0.68, 7, 5.7, 1.3, false, false], [1324, 9.9, 0.88, 0.56, 5, 5.3, -0.3, false, false], [1325, 9.5, 0.63, 0.56, 5, 5.3, -0.3, false, true], [1326, 9.9, 0.6, 0.52, 5, 5.1, -0.1, false, true], [1327, 10.1, 0.695, 0.54, 5, 5.2, -0.2, false, false], [1328, 10.9, 0.67, 0.82, 6, 6.1, -0.1, false, false], [1329, 11.2, 0.16, 0.71, 6, 6.2, -0.2, false, false], [1330, 9.2, 0.56, 0.59, 5, 5.4, -0.4, false, false], [1331, 11.5, 0.51, 0.57, 6, 5.7, 0.3, false, false], [1332, 12.4, 0.36, 0.93, 6, 6.4, -0.4, false, true], [1333, 11.1, 0.38, 0.65, 6, 6.1, -0.1, false, true], [1334, 9.5, 0.69, 0.51, 5, 5.3, -0.3, false, false], [1335, 12.5, 0.58, 0.67, 6, 6.4, -0.4, false, false], [1336, 10.5, 0.31, 0.48, 6, 5.5, 0.5, false, false], [1337, 11.8, 0.52, 0.64, 6, 6.8, -0.8, false, false], [1338, 10.8, 0.3, 0.78, 6, 6.2, -0.2, false, false], [1339, 11.9, 0.7, 0.6, 6, 5.5, 0.5, false, false], [1340, 11.3, 0.67, 0.67, 6, 5.4, 0.6, false, false], [1341, 11.3, 0.56, 0.6, 5, 5.6, -0.6, false, false], [1342, 11.9, 0.35, 0.6, 6, 6.4, -0.4, false, false], [1343, 11.9, 0.715, 0.5, 5, 5.2, -0.2, false, false], [1344, 9.8, 0.46, 0.62, 5, 5.6, -0.6, false, false], [1345, 11.6, 0.32, 0.8, 7, 6.8, 0.2, false, false], [1346, 11.5, 0.39, 0.84, 6, 6.6, -0.6, false, false], [1347, 11.4, 0.31, 0.85, 6, 6.5, -0.5, false, false], [1348, 10.9, 0.61, 0.66, 6, 6.2, -0.2, false, false], [1349, 12.8, 0.66, 0.78, 6, 6.2, -0.2, false, false], [1350, 9.2, 0.725, 0.54, 5, 5.2, -0.2, false, false], [1351, 11.6, 0.55, 0.82, 6, 6.5, -0.5, false, false], [1352, 11.6, 0.74, 0.56, 6, 5.8, 0.2, false, false], [1353, 11.0, 0.51, 0.75, 6, 5.8, 0.2, false, false], [1354, 9.5, 0.62, 0.82, 6, 5.2, 0.8, false, false], [1355, 10.5, 0.6, 0.58, 5, 5.8, -0.8, false, false], [1356, 11.2, 0.55, 0.76, 6, 6.1, -0.1, false, false], [1357, 10.2, 0.645, 0.71, 5, 5.6, -0.6, false, false], [1358, 11.0, 0.31, 0.66, 6, 5.9, 0.1, false, false]], "verificacao": {"fora_do_resumo": [47.0, 1161.0], "abaixo_va_mediana": 0.525, "abaixo_va_pct_acima_baixa": 24.0, "abaixo_cloretos": 0.081, "cloretos_geral": 0.079, "acima_sulfatos": 0.68, "sulfatos_geral": 0.62, "acima_sulfatos_pct": 30.0, "so2_por_nota": {"3": 15.0, "4": 26.0, "5": 49.0, "6": 35.0, "7": 27.0, "8": 24.0}, "pct_inesp_sem_outlier": 77.0}}, "r": {"dataset": "Red Wine Quality (Cortez et al., 2009) - amostras de vinho tinto, 11 medidas fisico-quimicas e nota sensorial (0-10, mediana de >=3 especialistas)", "registros_originais": 1599, "duplicatas_removidas": 240, "registros_analisados": 1359, "valores_ausentes": 0, "distribuicao_notas": {"3": 10, "4": 53, "5": 577, "6": 535, "7": 167, "8": 17}, "faixas": {"baixa (3-4)": 63, "media (5-6)": 1112, "alta (7-8)": 184}, "correlacao_spearman_com_nota": {"alcohol": 0.488, "volatile acidity": -0.387, "sulphates": 0.381, "citric acid": 0.219, "chlorides": -0.204, "total sulfur dioxide": -0.197, "density": -0.184, "fixed acidity": 0.112, "free sulfur dioxide": -0.059, "pH": -0.043, "residual sugar": 0.026}, "atributos_selecionados (|spearman|>=0.15)": ["alcohol", "volatile acidity", "sulphates", "citric acid", "chlorides", "total sulfur dioxide", "density"], "medianas_por_faixa": {"baixa": {"alcohol": 10.0, "volatile acidity": 0.68, "sulphates": 0.56, "citric acid": 0.08, "chlorides": 0.08, "total sulfur dioxide": 26.0, "density": 0.997}, "media": {"alcohol": 10.0, "volatile acidity": 0.535, "sulphates": 0.61, "citric acid": 0.24, "chlorides": 0.08, "total sulfur dioxide": 41.0, "density": 0.997}, "alta": {"alcohol": 11.6, "volatile acidity": 0.37, "sulphates": 0.74, "citric acid": 0.4, "chlorides": 0.071, "total sulfur dioxide": 26.5, "density": 0.996}}, "outliers": {"amostras_com_outlier_zscore(|z|>3)": 77, "amostras_com_outlier_iqr(1.5)": 198, "decisao": "outliers mantidos e apenas marcados (medicoes plausiveis)"}, "metodo_nota_esperada": "media das notas dos 10 vizinhos mais proximos (distancia euclidiana sobre atributos selecionados, log nos assimetricos + padronizacao z-score); inesperada se |nota real - esperada| >= 1.5", "validacao": {"MAE_vizinhos": 0.517, "MAE_media_geral": 0.694}, "avaliacoes_inesperadas": {"total": 61, "acima_do_esperado": 23, "abaixo_do_esperado": 38, "robustas_em_k_5_10_15": 38, "por_nota_real": {"3": 9, "4": 20, "5": 9, "7": 14, "8": 9}, "pct_inesperadas_entre_outliers_iqr": 7.1, "pct_inesperadas_entre_nao_outliers": 4.0}, "medianas_grupos_inesperados": {"faixa alta (todos)": {"alcohol": 11.6, "volatile acidity": 0.37, "sulphates": 0.74, "citric acid": 0.4, "chlorides": 0.071, "total sulfur dioxide": 26.5, "density": 0.996, "n": 184}, "alta e ACIMA do esperado": {"alcohol": 10.5, "volatile acidity": 0.55, "sulphates": 0.68, "citric acid": 0.16, "chlorides": 0.08, "total sulfur dioxide": 21.0, "density": 0.997, "n": 23}, "faixa média (todos)": {"alcohol": 10.0, "volatile acidity": 0.535, "sulphates": 0.61, "citric acid": 0.24, "chlorides": 0.08, "total sulfur dioxide": 41.0, "density": 0.997, "n": 1112}, "baixa e ABAIXO do esperado": {"alcohol": 10.1, "volatile acidity": 0.61, "sulphates": 0.57, "citric acid": 0.2, "chlorides": 0.082, "total sulfur dioxide": 29.0, "density": 0.997, "n": 29}, "faixa baixa (todos)": {"alcohol": 10.0, "volatile acidity": 0.68, "sulphates": 0.56, "citric acid": 0.08, "chlorides": 0.08, "total sulfur dioxide": 26.0, "density": 0.997, "n": 63}}, "exemplos_nota_acima_do_esperado": [{"amostra": 383, "nota_real": 8, "nota_esperada_vizinhos": 5.8, "notas_dos_10_vizinhos": [5, 5, 5, 6, 6, 6, 6, 6, 6, 7], "outlier_fisico_quimico_iqr": false, "atributos": {"alcohol": 9.8, "volatile acidity": 0.31, "sulphates": 0.82, "citric acid": 0.72, "chlorides": 0.072, "total sulfur dioxide": 29.0, "density": 0.999}}, {"amostra": 927, "nota_real": 8, "nota_esperada_vizinhos": 6.0, "notas_dos_10_vizinhos": [5, 5, 6, 6, 6, 6, 6, 6, 7, 7], "outlier_fisico_quimico_iqr": false, "atributos": {"alcohol": 11.8, "volatile acidity": 0.26, "sulphates": 0.63, "citric acid": 0.54, "chlorides": 0.083, "total sulfur dioxide": 74.0, "density": 0.995}}, {"amostra": 6, "nota_real": 7, "nota_esperada_vizinhos": 5.1, "notas_dos_10_vizinhos": [5, 5, 5, 5, 5, 5, 5, 5, 5, 6], "outlier_fisico_quimico_iqr": false, "atributos": {"alcohol": 10.0, "volatile acidity": 0.65, "sulphates": 0.47, "citric acid": 0.0, "chlorides": 0.065, "total sulfur dioxide": 21.0, "density": 0.995}}, {"amostra": 434, "nota_real": 8, "nota_esperada_vizinhos": 6.1, "notas_dos_10_vizinhos": [5, 5, 6, 6, 6, 6, 6, 7, 7, 7], "outlier_fisico_quimico_iqr": false, "atributos": {"alcohol": 11.0, "volatile acidity": 0.35, "sulphates": 0.65, "citric acid": 0.53, "chlorides": 0.07, "total sulfur dioxide": 16.0, "density": 0.997}}, {"amostra": 554, "nota_real": 7, "nota_esperada_vizinhos": 5.1, "notas_dos_10_vizinhos": [5, 5, 5, 5, 5, 5, 5, 5, 5, 6], "outlier_fisico_quimico_iqr": true, "atributos": {"alcohol": 10.2, "volatile acidity": 0.915, "sulphates": 0.65, "citric acid": 0.12, "chlorides": 0.143, "total sulfur dioxide": 23.0, "density": 0.996}}], "exemplos_nota_abaixo_do_esperado": [{"amostra": 718, "nota_real": 3, "nota_esperada_vizinhos": 5.8, "notas_dos_10_vizinhos": [4, 5, 5, 6, 6, 6, 6, 6, 7, 7], "outlier_fisico_quimico_iqr": true, "atributos": {"alcohol": 9.9, "volatile acidity": 0.44, "sulphates": 0.86, "citric acid": 0.42, "chlorides": 0.145, "total sulfur dioxide": 48.0, "density": 0.998}}, {"amostra": 1088, "nota_real": 4, "nota_esperada_vizinhos": 6.8, "notas_dos_10_vizinhos": [6, 6, 6, 7, 7, 7, 7, 7, 7, 8], "outlier_fisico_quimico_iqr": false, "atributos": {"alcohol": 12.0, "volatile acidity": 0.4, "sulphates": 0.56, "citric acid": 0.4, "chlorides": 0.05, "total sulfur dioxide": 10.0, "density": 0.996}}, {"amostra": 450, "nota_real": 3, "nota_esperada_vizinhos": 5.7, "notas_dos_10_vizinhos": [5, 5, 5, 6, 6, 6, 6, 6, 6, 6], "outlier_fisico_quimico_iqr": true, "atributos": {"alcohol": 8.4, "volatile acidity": 0.61, "sulphates": 0.63, "citric acid": 0.49, "chlorides": 0.2, "total sulfur dioxide": 16.0, "density": 0.999}}, {"amostra": 1165, "nota_real": 3, "nota_esperada_vizinhos": 5.4, "notas_dos_10_vizinhos": [4, 5, 5, 5, 5, 5, 6, 6, 6, 7], "outlier_fisico_quimico_iqr": true, "atributos": {"alcohol": 9.8, "volatile acidity": 0.815, "sulphates": 0.51, "citric acid": 0.0, "chlorides": 0.267, "total sulfur dioxide": 29.0, "density": 0.995}}, {"amostra": 956, "nota_real": 4, "nota_esperada_vizinhos": 6.3, "notas_dos_10_vizinhos": [5, 6, 6, 6, 6, 6, 7, 7, 7, 7], "outlier_fisico_quimico_iqr": false, "atributos": {"alcohol": 11.5, "volatile acidity": 0.58, "sulphates": 0.62, "citric acid": 0.0, "chlorides": 0.096, "total sulfur dioxide": 13.0, "density": 0.996}}], "observacao_metodologica": "a maioria das amostras tem nota 5 ou 6, o que puxa a nota esperada para o centro; notas extremas tendem a aparecer como inesperadas"}}</script>
+<script>
+const {d: D, r: R} = JSON.parse(document.getElementById("dados").textContent);
+const NS = "http://www.w3.org/2000/svg";
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const br = (x, n = 2) => Number(x).toLocaleString("pt-BR", {minimumFractionDigits: n, maximumFractionDigits: n});
+const tip = document.getElementById("tip");
+function mostrar(e, h) { tip.innerHTML = h; tip.style.opacity = 1; const w = tip.offsetWidth;
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - w - 8) + "px"; tip.style.top = (e.clientY + 14) + "px"; }
+function esconder() { tip.style.opacity = 0; }
+function el(tag, attrs = {}, pai) { const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]); if (pai) pai.appendChild(e); return e; }
+function txt(pai, x, y, s, extra = {}) { const t = el("text", {x, y, ...extra}, pai); t.textContent = s; return t; }
+function hover(alvo, html) { alvo.addEventListener("mousemove", e => mostrar(e, html)); alvo.addEventListener("mouseleave", esconder);
+  alvo.addEventListener("touchstart", e => mostrar(e.touches[0], html), {passive: true}); }
+function barraTopo(x, y, w, h, r) { r = Math.min(r, w / 2, h); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; }
+
+const NOMES = {"alcohol": "teor alcoólico", "volatile acidity": "acidez volátil", "sulphates": "sulfatos", "citric acid": "ácido cítrico",
+  "chlorides": "cloretos", "total sulfur dioxide": "SO₂ total", "density": "densidade", "fixed acidity": "acidez fixa",
+  "free sulfur dioxide": "SO₂ livre", "pH": "pH", "residual sugar": "açúcar residual", "quality": "nota",
+  "nota_esperada": "esperada", "divergencia": "diverg.", "estavel": "robusto", "outlier_iqr": "outlier"};
+const nome = k => NOMES[k] || k;
+
+// ---------- tabelas
+function tabela(id, t, opts = {}) {
+  const dig = opts.dig ?? 3, cols = opts.cols ?? t.columns.map((c, i) => i);
+  let h = "<div class='tabela-wrap'><table><thead><tr><th>" + (opts.canto || "") + "</th>" + cols.map(i => `<th>${opts.nomeCol ? opts.nomeCol(t.columns[i]) : t.columns[i]}</th>`).join("") + "</tr></thead><tbody>";
+  t.data.forEach((row, ri) => {
+    h += `<tr><td>${opts.nomeLin ? opts.nomeLin(t.index[ri]) : t.index[ri]}</td>` + cols.map(i => {
+      const v = row[i]; let s = typeof v === "boolean" ? (v ? "sim" : "—") : (typeof v === "number" ? (Number.isInteger(v) && !opts.forcarDec ? v.toLocaleString("pt-BR") : br(v, dig)) : v);
+      return `<td${opts.dest && opts.dest(ri, i) ? " class='dest'" : ""}>${s}</td>`; }).join("") + "</tr>"; });
+  document.getElementById(id).innerHTML = h + "</tbody></table></div>";
+}
+const mf = D.medianas_faixa;
+tabela("t-medianas", mf, {canto: "atributo", nomeLin: nome, cols: [0, 1, 2], nomeCol: c => "faixa " + c.replace("media", "média"),
+  dest: (ri) => D.selecionados.includes(mf.index[ri])});
+tabela("t-sens", D.sensibilidade, {canto: "k vizinhos", nomeCol: c => c === "MAE" ? "erro médio (MAE)" : "notas inesperadas"});
+const pn = D.inesperadas_por_nota;
+document.getElementById("t-pornota").innerHTML = "<div class='tabela-wrap'><table><thead><tr><th>nota real</th><th>dentro do esperado</th><th>inesperadas</th><th style='text-align:left'>% inesperadas</th></tr></thead><tbody>" +
+  pn.data.map((row, i) => { const p = row[1] / (row[0] + row[1]) * 100;
+    return `<tr><td>${pn.index[i]}</td><td>${row[0]}</td><td class="dest">${row[1]}</td><td style="text-align:left">${br(p, 0)}%<span class="barra-in" style="width:${p * 1.2}px"></span></td></tr>`; }).join("") + "</tbody></table></div>";
+tabela("t-perfil", D.perfil_grupos, {canto: "atributo", nomeLin: nome});
+tabela("t-eng", D.engenharia, {canto: "atributo criado", nomeCol: c => ({"spearman com a nota": "Spearman com a nota", "maior |spearman| entre seus atributos de origem": "melhor |Spearman| da origem", "|spearman| com o atributo de origem mais parecido": "semelhança com a origem"})[c] || c});
+tabela("t-manual", D.distancia_manual.passos, {canto: "atributo", nomeLin: nome, dig: 4});
+tabela("t-matriz", D.matriz5, {canto: "vinho", forcarDec: true});
+tabela("t-metodos", D.cruz_metodos, {canto: "método", dig: 1});
+const c = D.cruz_outlier;
+document.getElementById("t-cruz").innerHTML = `<div class='tabela-wrap'><table><thead><tr><th></th><th>nota dentro do esperado</th><th>nota inesperada</th></tr></thead><tbody>
+  <tr><td>sem outlier (IQR)</td><td>${c.nao_out_ok}</td><td class="dest">${c.nao_out_inesp}</td></tr>
+  <tr><td>com outlier (IQR)</td><td>${c.out_ok}</td><td class="dest">${c.out_inesp}</td></tr></tbody></table></div>`;
+const colsCaso = ["alcohol", "volatile acidity", "sulphates", "quality", "nota_esperada", "divergencia", "estavel"].map(k => D.casos_acima.columns.indexOf(k));
+["acima", "abaixo"].forEach(s => tabela("t-" + s, D["casos_" + s], {canto: "amostra", cols: colsCaso, nomeCol: nome, dig: 2}));
+
+// ---------- gráfico: distribuição das notas
+function graficoNotas() {
+  const box = document.getElementById("c-notas"); box.querySelector("svg")?.remove();
+  const W = 640, H = 240, m = {l: 44, r: 10, t: 14, b: 32}; const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Gráfico de barras da distribuição das notas"}, box);
+  const notas = Object.keys(D.distribuicao_notas).map(Number), vals = notas.map(n => D.distribuicao_notas[n]), tot = vals.reduce((a, b) => a + b);
+  const max = 600, y = v => m.t + (H - m.t - m.b) * (1 - v / max), bw = (W - m.l - m.r) / notas.length;
+  [0, 200, 400, 600].forEach(t => { el("line", {x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: css("--grid")}, svg); txt(svg, m.l - 8, y(t) + 4, t, {"text-anchor": "end"}); });
+  notas.forEach((n, i) => { const cor = n <= 4 ? css("--s-orange") : n >= 7 ? css("--s-blue") : css("--s-gray");
+    const x = m.l + i * bw + bw * 0.2, w = bw * 0.6, h = y(0) - y(vals[i]);
+    el("path", {d: barraTopo(x, y(vals[i]), w, h, 4), fill: cor}, svg);
+    txt(svg, x + w / 2, y(vals[i]) - 6, vals[i], {"text-anchor": "middle"}); txt(svg, x + w / 2, H - 10, "nota " + n, {"text-anchor": "middle"});
+    const hit = el("rect", {x: m.l + i * bw, y: m.t, width: bw, height: H - m.t - m.b, fill: "transparent"}, svg);
+    hover(hit, `<strong>Nota ${n}</strong><br>${vals[i]} amostras (${br(vals[i] / tot * 100, 1)}%)`); });
+}
+
+// ---------- gráfico: correlações (divergente)
+function graficoCorr() {
+  const box = document.getElementById("c-corr"); box.querySelector("svg")?.remove();
+  const t = D.correlacoes, n = t.index.length, W = 640, lh = 26, m = {l: 130, r: 50, t: 10, b: 26}, H = m.t + m.b + n * lh;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Correlação de Spearman de cada atributo com a nota"}, box);
+  const x = v => m.l + (W - m.l - m.r) * (v + 0.6) / 1.2;
+  [-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6].forEach(tk => { el("line", {x1: x(tk), x2: x(tk), y1: m.t, y2: H - m.b, stroke: tk === 0 ? css("--text-2") : css("--grid")}, svg);
+    txt(svg, x(tk), H - 8, br(tk, 1), {"text-anchor": "middle"}); });
+  [-0.15, 0.15].forEach(tk => el("line", {x1: x(tk), x2: x(tk), y1: m.t, y2: H - m.b, stroke: css("--muted"), "stroke-dasharray": "4 4"}, svg));
+  t.index.forEach((a, i) => { const v = t.data[i][0], p = t.data[i][1], yy = m.t + i * lh + 5, h = lh - 10;
+    const x0 = Math.min(x(0), x(v)), w = Math.abs(x(v) - x(0));
+    el("rect", {x: x0, y: yy, width: w, height: h, rx: 3, fill: v > 0 ? css("--s-blue") : css("--s-orange"), opacity: D.selecionados.includes(a) ? 1 : 0.45}, svg);
+    txt(svg, m.l - 10, yy + h - 3, nome(a), {"text-anchor": "end"});
+    txt(svg, v > 0 ? x(v) + 6 : x(v) - 6, yy + h - 3, (v > 0 ? "+" : "") + br(v), {"text-anchor": v > 0 ? "start" : "end"});
+    const hit = el("rect", {x: 0, y: m.t + i * lh, width: W, height: lh, fill: "transparent"}, svg);
+    hover(hit, `<strong>${nome(a)}</strong><br>Spearman: ${br(v, 3)}<br>Pearson: ${br(p, 3)}<br>${D.selecionados.includes(a) ? "selecionado" : "descartado"}`); });
+}
+
+// ---------- gráfico: outliers (barras agrupadas)
+function graficoOut() {
+  const box = document.getElementById("c-out"); box.querySelector("svg")?.remove();
+  const t = D.outliers_por_atributo, n = t.index.length, W = 640, H = 260, m = {l: 36, r: 10, t: 14, b: 44};
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Outliers por atributo, Z-Score e IQR"}, box);
+  const max = 100, y = v => m.t + (H - m.t - m.b) * (1 - v / max), gw = (W - m.l - m.r) / n, bw = gw * 0.32;
+  [0, 25, 50, 75, 100].forEach(tk => { el("line", {x1: m.l, x2: W - m.r, y1: y(tk), y2: y(tk), stroke: css("--grid")}, svg); txt(svg, m.l - 6, y(tk) + 4, tk, {"text-anchor": "end"}); });
+  t.index.forEach((a, i) => { const gx = m.l + i * gw + gw * 0.16;
+    [0, 1].forEach(j => { const v = t.data[i][j]; el("path", {d: barraTopo(gx + j * (bw + 2), y(v), bw, y(0) - y(v), 4), fill: j ? css("--s-orange") : css("--s-blue")}, svg); });
+    const nm = nome(a).split(" "); txt(svg, m.l + i * gw + gw / 2, H - 26, nm[0], {"text-anchor": "middle"}); if (nm[1]) txt(svg, m.l + i * gw + gw / 2, H - 12, nm.slice(1).join(" "), {"text-anchor": "middle"});
+    const hit = el("rect", {x: m.l + i * gw, y: m.t, width: gw, height: H - m.t - m.b, fill: "transparent"}, svg);
+    hover(hit, `<strong>${nome(a)}</strong><br>Z-Score: ${t.data[i][0]} amostras<br>IQR: ${t.data[i][1]} amostras`); });
+}
+
+// ---------- gráfico: dispersão
+let eixoY = 2;
+function graficoScatter() {
+  const box = document.getElementById("c-scatter"); box.querySelector("svg")?.remove();
+  const W = 640, H = 410, m = {l: 48, r: 12, t: 26, b: 40}; const P = D.pontos;  // [amostra, alcohol, va, sulph, nota, esperada, div, inesperada, outlier]
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Dispersão de teor alcoólico versus atributo selecionado"}, box);
+  const ys = P.map(p => p[eixoY]), xs = P.map(p => p[1]);
+  const x0 = 8, x1 = 15, y0 = 0, y1 = eixoY === 2 ? 1.6 : 2.0;
+  const X = v => m.l + (W - m.l - m.r) * (v - x0) / (x1 - x0), Y = v => m.t + (H - m.t - m.b) * (1 - (v - y0) / (y1 - y0));
+  for (let v = x0; v <= x1; v++) { el("line", {x1: X(v), x2: X(v), y1: m.t, y2: H - m.b, stroke: css("--grid")}, svg); txt(svg, X(v), H - m.b + 16, v, {"text-anchor": "middle"}); }
+  for (let v = 0; v <= y1 + 1e-9; v += 0.4) { el("line", {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css("--grid")}, svg); txt(svg, m.l - 6, Y(v) + 4, br(v, 1), {"text-anchor": "end"}); }
+  txt(svg, (W + m.l) / 2, H - 4, "teor alcoólico (% vol.)", {"text-anchor": "middle"});
+  txt(svg, m.l, 12, (eixoY === 2 ? "acidez volátil (g/dm³)" : "sulfatos (g/dm³)"), {"text-anchor": "start"});
+  const ordem = [...P].sort((a, b) => a[7] - b[7]);
+  ordem.forEach(p => { const inesp = p[7], cor = !inesp ? css("--s-gray") : p[6] > 0 ? css("--s-blue") : css("--s-orange");
+    const ci = el("circle", {cx: X(p[1]), cy: Y(p[eixoY]), r: inesp ? 5 : 2.6, fill: cor, stroke: inesp ? css("--surface") : "none", "stroke-width": 1.5, opacity: inesp ? 1 : 0.6}, svg);
+    if (inesp) hover(ci, `<strong>Amostra ${p[0]}</strong><br>nota real: ${p[4]} · esperada: ${br(p[5], 1)}<br>divergência: ${p[6] > 0 ? "+" : ""}${br(p[6], 1)}<br>álcool ${br(p[1], 1)} · acidez vol. ${br(p[2])} · sulfatos ${br(p[3])}${p[8] ? "<br>possui outlier (IQR)" : ""}`);
+    else { ci.style.pointerEvents = "none"; } });
+}
+document.querySelectorAll("[data-y]").forEach(b => b.addEventListener("click", () => {
+  eixoY = Number(b.dataset.y); document.querySelectorAll("[data-y]").forEach(o => o.setAttribute("aria-pressed", o === b)); graficoScatter(); }));
+
+function desenhar() { graficoNotas(); graficoCorr(); graficoOut(); graficoScatter(); }
+desenhar();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", desenhar);
+document.getElementById("tema").addEventListener("click", () => {
+  const raiz = document.documentElement, escuro = raiz.dataset.theme ? raiz.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  raiz.dataset.theme = escuro ? "light" : "dark"; try { localStorage.setItem("tema", raiz.dataset.theme); } catch (e) {} desenhar(); });
+try { const t = localStorage.getItem("tema"); if (t) { document.documentElement.dataset.theme = t; desenhar(); } } catch (e) {}
+
+// índice ativo
+const links = [...document.querySelectorAll("nav.indice a[href^='#']")].filter(a => !a.classList.contains("marca"));
+new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle("ativo", a.getAttribute("href") === "#" + e.target.id)); }),
+  {rootMargin: "-40% 0px -55% 0px"}).observe && document.querySelectorAll("section").forEach(s => new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) links.forEach(a => a.classList.toggle("ativo", a.getAttribute("href") === "#" + e.target.id)); }), {rootMargin: "-40% 0px -55% 0px"}).observe(s));
+</script>
+</body>
+</html>
